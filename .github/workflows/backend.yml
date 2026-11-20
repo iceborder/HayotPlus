@@ -1,0 +1,50 @@
+name: Backend
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: hayotplus_ci
+          POSTGRES_PASSWORD: ephemeral_ci_only
+          POSTGRES_DB: hayotplus_ci
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U hayotplus_ci -d hayotplus_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      HAYOTPLUS_DB: postgres
+      PGHOST: 127.0.0.1
+      PGDATABASE: hayotplus_ci
+      PGUSER: hayotplus_ci
+      PGPASSWORD: ephemeral_ci_only
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.13.6"
+      - name: Configure ephemeral test environment
+        run: |
+          echo "PGPORT=${{ job.services.postgres.ports[5432] }}" >> "$GITHUB_ENV"
+          echo "HAYOTPLUS_SECRET_KEY=$(openssl rand -hex 48)" >> "$GITHUB_ENV"
+      - run: uv python install 3.13
+      - run: uv sync --locked --python 3.13
+      - run: uv run --locked python manage.py check
+      - run: uv run --locked python manage.py makemigrations --check --dry-run
+      - run: uv run --locked python manage.py migrate --noinput
+      - run: uv run --locked python manage.py test
+      - run: uv run --locked python manage.py test health.postgres_replay_check

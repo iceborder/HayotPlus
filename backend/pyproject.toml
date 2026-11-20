@@ -1,0 +1,13 @@
+[project]
+name = "hayotplus-backend"
+version = "0.1.0"
+description = "HayotPlus local development API"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "Django>=5.2,<5.3",
+    "djangorestframework>=3.16,<4",
+    "psycopg[binary]>=3.1.8,<4",
+]
+
+[tool.uv]
+package = false

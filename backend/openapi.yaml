@@ -1,0 +1,517 @@
+openapi: 3.1.0
+info:
+  title: HayotPlus local demo API
+  version: 0.1.0
+  description: |
+    First local MVP slice using synthetic data. The browser uses a Django session.
+    Start with GET /, keep the csrftoken cookie and send its value in X-CSRFToken on
+    writes. After login or demo session creation, use the rotated token. Run on
+    loopback. All API times are UTC ISO 8601 with an offset. Reads of health records
+    recheck the current consent scope and expiry on the server.
+servers:
+  - url: http://127.0.0.1:8000
+security:
+  - Session: []
+paths:
+  /:
+    get:
+      operationId: getDiary
+      summary: Open the diary and obtain a CSRF cookie
+      security: []
+      parameters:
+        - { name: lang, in: query, schema: { type: string, enum: [ru, uz-Latn, uz-Cyrl], default: ru } }
+      responses:
+        '200':
+          description: HTML diary in the requested language (fallback ru).
+          headers:
+            Set-Cookie:
+              description: Sets csrftoken.
+              schema: { type: string }
+          content:
+            text/html: { schema: { type: string } }
+        '403': { $ref: '#/components/responses/Error403' }
+  /assets/{name}:
+    get:
+      operationId: getLocalAsset
+      summary: Read a public diary asset or download this contract
+      security: []
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string, enum: [tokens.css, diary.css, diary.js, openapi.yaml] } }
+      responses:
+        '200':
+          description: Selected asset.
+          content:
+            text/css: { schema: { type: string } }
+            text/javascript: { schema: { type: string } }
+            application/yaml: { schema: { type: string } }
+        '403': { $ref: '#/components/responses/Error403' }
+        '404': { $ref: '#/components/responses/Error404' }
+  /api/v1/login/:
+    post:
+      operationId: sessionLogin
+      summary: Open a session for a local account
+      security: [{ CsrfCookie: [], CsrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Credentials' }
+      responses:
+        '200':
+          description: Authenticated.
+          headers:
+            Set-Cookie:
+              description: Sets sessionid and rotates csrftoken.
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionUser' }
+        '400': { $ref: '#/components/responses/Error400' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '415': { $ref: '#/components/responses/Error415' }
+  /api/v1/demo/session/:
+    post:
+      operationId: startDemoSession
+      summary: Open a private synthetic demo session
+      description: An existing authenticated session is reused. A new session creates an isolated synthetic patient.
+      security: [{ CsrfCookie: [], CsrfHeader: [] }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, maxProperties: 0 }
+      responses:
+        '200':
+          description: Current demo session.
+          headers:
+            Set-Cookie:
+              description: New sessions receive sessionid and a rotated csrftoken.
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoUser' }
+        '400': { $ref: '#/components/responses/Error400' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '415': { $ref: '#/components/responses/Error415' }
+  /api/v1/logout/:
+    post:
+      operationId: sessionLogout
+      summary: End the current session
+      security: [{ Session: [], CsrfCookie: [], CsrfHeader: [] }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, maxProperties: 0 }
+      responses:
+        '204':
+          description: Session ended.
+        '400': { $ref: '#/components/responses/Error400' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '415': { $ref: '#/components/responses/Error415' }
+  /api/v1/profile/:
+    get:
+      operationId: getProfile
+      summary: Read your own local profile
+      responses:
+        '200':
+          description: Current account.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Profile' }
+        '403': { $ref: '#/components/responses/Error403' }
+  /api/v1/consents/:
+    get:
+      operationId: getConsents
+      summary: List your active and past grants
+      parameters:
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: Owner grant history, newest first.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GrantsPage' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '404': { $ref: '#/components/responses/Error404' }
+    post:
+      operationId: grantConsent
+      summary: Allow a doctor to read your measurements until expiry
+      security: [{ Session: [], CsrfCookie: [], CsrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GrantInput' }
+      responses:
+        '201':
+          description: Grant created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Grant' }
+        '400': { $ref: '#/components/responses/Error400' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { $ref: '#/components/responses/Error409' }
+        '415': { $ref: '#/components/responses/Error415' }
+  /api/v1/consents/{pk}/:
+    delete:
+      operationId: revokeConsent
+      summary: Revoke your grant, including repeated requests
+      security: [{ Session: [], CsrfCookie: [], CsrfHeader: [] }]
+      parameters:
+        - { name: pk, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        '204':
+          description: Grant revoked.
+        '403': { $ref: '#/components/responses/Error403' }
+        '404': { $ref: '#/components/responses/Error404' }
+  /api/v1/audit/:
+    get:
+      operationId: getAudit
+      summary: Read access and change events for your data
+      parameters:
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: Patient audit trail, newest first.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuditPage' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '404': { $ref: '#/components/responses/Error404' }
+  /api/v1/health/measurements/:
+    get:
+      operationId: listMeasurements
+      summary: Read the patient’s measurements for the selected period
+      parameters:
+        - { $ref: '#/components/parameters/Patient' }
+        - { $ref: '#/components/parameters/Period' }
+        - { $ref: '#/components/parameters/Type' }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: Up to 50 measurements, newest first.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MeasurementsPage' }
+        '400': { $ref: '#/components/responses/Error400' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '404': { $ref: '#/components/responses/Error404' }
+    post:
+      operationId: addMeasurement
+      summary: Save a manual measurement or replay a previous submission
+      description: Use the same client_id and payload on retry. An unusual blood pressure input requires explicit confirmation per AC-02. The owner is the signed-in patient.
+      security: [{ Session: [], CsrfCookie: [], CsrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MeasurementInput' }
+      responses:
+        '201':
+          description: New measurement.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Measurement' }
+        '200':
+          description: Identical replay of the owner’s existing client_id.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Measurement' }
+        '400': { $ref: '#/components/responses/Error400' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { $ref: '#/components/responses/Error409' }
+        '415': { $ref: '#/components/responses/Error415' }
+  /api/v1/health/measurements/{pk}/:
+    get:
+      operationId: getMeasurement
+      summary: Read one measurement as its owner or authorized doctor
+      parameters:
+        - { name: pk, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Authorized measurement.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Measurement' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '404': { $ref: '#/components/responses/Error404' }
+  /api/v1/health/trends/:
+    get:
+      operationId: getTrends
+      summary: Read measurement history for plotting over 7, 30 or 90 days
+      parameters:
+        - { $ref: '#/components/parameters/Patient' }
+        - { $ref: '#/components/parameters/Period' }
+        - { $ref: '#/components/parameters/Type' }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: Up to 50 measurements, newest first.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MeasurementsPage' }
+        '400': { $ref: '#/components/responses/Error400' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '404': { $ref: '#/components/responses/Error404' }
+  /api/v1/air/current:
+    get:
+      operationId: getCurrentAir
+      summary: Read the latest synthetic observation
+      description: Trailing slash also accepted. A sample aged 90 minutes or more is stale. Future samples are excluded. No network feeds are contacted.
+      parameters:
+        - { $ref: '#/components/parameters/District' }
+      responses:
+        '200':
+          description: Observation or explicit absence of data.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Air' }
+        '400': { $ref: '#/components/responses/Error400' }
+        '403': { $ref: '#/components/responses/Error403' }
+  /api/v1/advice/digest:
+    get:
+      operationId: getDigest
+      summary: Render the synthetic observation in a fixed localized template
+      description: Trailing slash also accepted. Clinical rules, external language models and forecast generation are outside this local slice.
+      parameters:
+        - { $ref: '#/components/parameters/District' }
+        - { $ref: '#/components/parameters/Locale' }
+      responses:
+        '200':
+          description: Data and localized text with Tashkent display time.
+          headers:
+            Content-Language:
+              description: Effective language of the template.
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Digest' }
+        '400': { $ref: '#/components/responses/Error400' }
+        '403': { $ref: '#/components/responses/Error403' }
+components:
+  securitySchemes:
+    Session: { type: apiKey, in: cookie, name: sessionid }
+    CsrfCookie: { type: apiKey, in: cookie, name: csrftoken }
+    CsrfHeader: { type: apiKey, in: header, name: X-CSRFToken }
+  parameters:
+    Cursor:
+      name: cursor
+      in: query
+      description: Opaque cursor from next or previous. Preserve the original filters.
+      schema: { type: string }
+    Patient:
+      name: patient_id
+      in: query
+      description: Defaults to the session user. A doctor must have an active measurements:read grant from the requested patient.
+      schema: { type: integer, minimum: 1, maximum: 9223372036854775807 }
+    Period: { name: period, in: query, schema: { type: integer, enum: [7, 30, 90], default: 30 } }
+    Type: { name: type, in: query, schema: { $ref: '#/components/schemas/MeasurementType' } }
+    Locale: { name: locale, in: query, schema: { type: string, enum: [ru, uz-Latn, uz-Cyrl], default: ru } }
+    District: { name: district, in: query, schema: { type: string, const: tashkent-demo, default: tashkent-demo } }
+  responses:
+    Error400:
+      description: Malformed or invalid request.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Error403:
+      description: Missing session, CSRF failure, disallowed role, expired or revoked known grant, or non-loopback access.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Error404:
+      description: Unknown or undisclosed resource, or invalid pagination cursor.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Error409:
+      description: An active consent already exists or the client_id has different data.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Error415:
+      description: Unsupported request content type.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, const: 'about:blank' }
+        title: { type: string }
+        status: { type: integer }
+        errors:
+          description: DRF error codes, nested by serializer field when available.
+    Credentials:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string }
+        password: { type: string, format: password, writeOnly: true }
+    SessionUser:
+      type: object
+      required: [user_id]
+      properties:
+        user_id: { type: integer, minimum: 1 }
+    DemoUser:
+      allOf:
+        - { $ref: '#/components/schemas/SessionUser' }
+        - type: object
+          required: [synthetic]
+          properties:
+            synthetic: { const: true }
+    Profile:
+      type: object
+      required: [id, username, role]
+      properties:
+        id: { type: integer }
+        username: { type: string }
+        role: { enum: [patient, doctor, restricted] }
+    GrantInput:
+      type: object
+      additionalProperties: false
+      required: [grantee_id, scope, expires_at]
+      properties:
+        grantee_id: { type: integer, minimum: 1, maximum: 2147483647 }
+        scope: { const: 'measurements:read' }
+        expires_at: { type: string, format: date-time, description: Future expiry with explicit UTC offset. }
+    Grant:
+      type: object
+      required: [id, owner_id, grantee_id, scope, created_at, expires_at, revoked_at]
+      properties:
+        id: { type: integer }
+        owner_id: { type: integer }
+        grantee_id: { type: integer }
+        scope: { const: 'measurements:read' }
+        created_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+        revoked_at: { type: [string, 'null'], format: date-time }
+    AuditEvent:
+      type: object
+      required: [id, at, actor_id, action, object_type, object_id, consent_id]
+      properties:
+        id: { type: integer }
+        at: { type: string, format: date-time }
+        actor_id: { type: integer }
+        action: { type: string }
+        object_type: { type: string }
+        object_id: { type: [string, 'null'] }
+        consent_id: { type: [integer, 'null'] }
+    MeasurementType: { type: string, enum: [blood_pressure, pulse, glucose, temperature, weight, spo2] }
+    MeasurementInput:
+      type: object
+      additionalProperties: false
+      required: [client_id, type, unit, measured_at]
+      properties:
+        client_id: { type: string, format: uuid }
+        type: { $ref: '#/components/schemas/MeasurementType' }
+        unit: { enum: [mmHg, bpm, mmol/L, °C, kg, '%'] }
+        measured_at: { type: string, format: date-time, description: An instant in the past or present with an explicit UTC offset. }
+        systolic: { $ref: '#/components/schemas/PositiveSmallInteger' }
+        diastolic: { $ref: '#/components/schemas/PositiveSmallInteger' }
+        pulse: { $ref: '#/components/schemas/PositiveSmallInteger' }
+        confirmed: { type: boolean, default: false, description: Explicit reconfirmation of an unusual input. }
+        value:
+          description: A positive decimal with up to six integer digits and two fractional digits. For SpO₂ the maximum is 100.
+          oneOf:
+            - { type: number, exclusiveMinimum: 0, maximum: 999999.99, multipleOf: 0.01 }
+            - { type: string, pattern: '^[0-9]{1,6}([.][0-9]{1,2})?$' }
+      allOf:
+        - if: { properties: { type: { const: blood_pressure } } }
+          then:
+            required: [systolic, diastolic]
+            properties: { unit: { const: mmHg }, value: false }
+          else:
+            required: [value]
+            properties: { systolic: false, diastolic: false, pulse: false }
+        - if: { properties: { type: { const: pulse } } }
+          then: { properties: { unit: { const: 'bpm' } } }
+        - if: { properties: { type: { const: glucose } } }
+          then: { properties: { unit: { const: 'mmol/L' } } }
+        - if: { properties: { type: { const: temperature } } }
+          then: { properties: { unit: { const: '°C' } } }
+        - if: { properties: { type: { const: weight } } }
+          then: { properties: { unit: { const: 'kg' } } }
+        - if: { properties: { type: { const: spo2 } } }
+          then: { properties: { unit: { const: '%' } } }
+    PositiveSmallInteger: { type: integer, minimum: 1, maximum: 32767 }
+    Measurement:
+      type: object
+      required: [id, client_id, type, unit, measured_at, systolic, diastolic, pulse, pulse_unit, value, confirmed, source, quality]
+      properties:
+        id: { type: string, format: uuid }
+        client_id: { type: string, format: uuid }
+        type: { $ref: '#/components/schemas/MeasurementType' }
+        unit: { enum: [mmHg, bpm, mmol/L, °C, kg, '%'] }
+        measured_at: { type: string, format: date-time }
+        systolic: { type: [integer, 'null'] }
+        diastolic: { type: [integer, 'null'] }
+        pulse: { type: [integer, 'null'] }
+        pulse_unit: { enum: [bpm, null] }
+        value: { type: [string, 'null'] }
+        confirmed: { type: boolean }
+        source: { const: manual }
+        quality: { enum: [user_reported, user_reconfirmed] }
+    Page:
+      type: object
+      required: [next, previous, results]
+      properties:
+        next: { type: [string, 'null'], format: uri }
+        previous: { type: [string, 'null'], format: uri }
+    MeasurementsPage:
+      allOf:
+        - { $ref: '#/components/schemas/Page' }
+        - type: object
+          properties:
+            results: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/Measurement' } }
+    GrantsPage:
+      allOf:
+        - { $ref: '#/components/schemas/Page' }
+        - type: object
+          properties:
+            results: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/Grant' } }
+    AuditPage:
+      allOf:
+        - { $ref: '#/components/schemas/Page' }
+        - type: object
+          properties:
+            results: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/AuditEvent' } }
+    Observation:
+      type: object
+      required: [id, kind, pollutant, value, unit, averaging_minutes, observed_at, source, station, quality]
+      properties:
+        id: { type: integer }
+        kind: { const: observation }
+        pollutant: { const: PM2.5 }
+        value: { type: string, pattern: '^[0-9]+[.][0-9]$' }
+        unit: { const: µg/m³ }
+        averaging_minutes: { const: 60 }
+        observed_at: { type: string, format: date-time }
+        source: { const: synthetic-fixture }
+        station: { const: demo-station }
+        quality: { const: synthetic }
+    Air:
+      type: object
+      required: [district, synthetic, freshness, observation, aqi, forecast]
+      properties:
+        district: { const: tashkent-demo }
+        synthetic: { const: true }
+        freshness: { enum: [fresh, stale, unavailable] }
+        observation:
+          oneOf:
+            - { $ref: '#/components/schemas/Observation' }
+            - { type: 'null' }
+        aqi: { type: 'null' }
+        forecast: { type: 'null' }
+    Digest:
+      allOf:
+        - { $ref: '#/components/schemas/Air' }
+        - type: object
+          required: [locale, method, text]
+          properties:
+            locale: { enum: [ru, uz-Latn, uz-Cyrl] }
+            method: { const: template }
+            text: { type: string, maxLength: 600 }
