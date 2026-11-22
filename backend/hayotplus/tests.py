@@ -36,7 +36,7 @@ class DemoSessionTests(TestCase):
         self.assertEqual(self.browser.post("/api/v1/logout/", {}, content_type="application/json").status_code, 403)
         self.assertEqual(post("/api/v1/logout/", {}).status_code, 204)
         response = self.browser.get("/api/v1/profile/")
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 401)
         self.assertEqual(response["Content-Type"], "application/problem+json")
 
     def test_demo_locales_and_loopback_boundary(self):

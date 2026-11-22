@@ -1,9 +1,38 @@
+from uuid import uuid4
+
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
 
 MEASUREMENTS_READ = "measurements:read"
+
+
+class PhoneIdentity(models.Model):
+    """A normalized phone login kept separate from Django's replaceable user model."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="phone_identity")
+    phone = models.CharField(max_length=12, unique=True)
+    created_at = models.DateTimeField(default=timezone.now)
+
+
+class OtpChallenge(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
+    identity = models.ForeignKey(PhoneIdentity, on_delete=models.PROTECT, related_name="otp_challenges")
+    # Only a slow password hash is persisted; the six-digit code exists in the fake adapter's test outbox.
+    code_hash = models.CharField(max_length=128)
+    created_at = models.DateTimeField(default=timezone.now)
+    expires_at = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+    used_at = models.DateTimeField(null=True)
+    invalidated_at = models.DateTimeField(null=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["identity", "-created_at"], name="access_otp_identity_idx")]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(expires_at__gt=models.F("created_at")), name="access_otp_duration"),
+            models.CheckConstraint(condition=models.Q(attempts__lte=5), name="access_otp_attempt_limit"),
+        ]
 
 
 class ConsentGrant(models.Model):

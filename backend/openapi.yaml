@@ -1,16 +1,20 @@
 openapi: 3.1.0
 info:
   title: HayotPlus local demo API
-  version: 0.1.0
+  version: 0.2.0
   description: |
-    First local MVP slice using synthetic data. The browser uses a Django session.
+    First local MVP slice using synthetic data. Phone OTP returns a Bearer JWT;
+    the browser demo can continue to use a Django session.
     Start with GET /, keep the csrftoken cookie and send its value in X-CSRFToken on
     writes. After login or demo session creation, use the rotated token. Run on
     loopback. All API times are UTC ISO 8601 with an offset. Reads of health records
-    recheck the current consent scope and expiry on the server.
+    recheck the current consent scope and expiry on the server. OTP limits are local
+    assumptions pending product/security approval: 5-minute TTL, 5 attempts,
+    60-second resend cooldown and 5 requests per rolling hour.
 servers:
   - url: http://127.0.0.1:8000
 security:
+  - Bearer: []
   - Session: []
 paths:
   /:
@@ -46,6 +50,66 @@ paths:
             application/yaml: { schema: { type: string } }
         '403': { $ref: '#/components/responses/Error403' }
         '404': { $ref: '#/components/responses/Error404' }
+  /api/v1/auth/otp/request/:
+    post:
+      operationId: requestPhoneOtp
+      summary: Request a one-time code through the fake SMS adapter
+      description: The code is never returned, logged or sent externally. A previous unused challenge is invalidated.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OtpRequest' }
+      responses:
+        '202':
+          description: Fake SMS accepted and challenge created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OtpChallenge' }
+        '400': { $ref: '#/components/responses/Error400' }
+        '429': { $ref: '#/components/responses/Error429' }
+        '415': { $ref: '#/components/responses/Error415' }
+  /api/v1/auth/otp/verify/:
+    post:
+      operationId: verifyPhoneOtp
+      summary: Consume an OTP once and return JWT authorization
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OtpVerify' }
+      responses:
+        '200':
+          description: OTP consumed and access/refresh JWT pair issued.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OtpTokens' }
+        '400': { $ref: '#/components/responses/Error400' }
+        '429': { $ref: '#/components/responses/Error429' }
+        '415': { $ref: '#/components/responses/Error415' }
+  /api/v1/auth/token/refresh/:
+    post:
+      operationId: refreshAccessToken
+      summary: Exchange an unexpired refresh JWT for a new access JWT
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RefreshToken' }
+      responses:
+        '200':
+          description: New access JWT.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [access]
+                properties: { access: { type: string, writeOnly: true } }
+        '401': { $ref: '#/components/responses/Error401' }
+        '415': { $ref: '#/components/responses/Error415' }
   /api/v1/login/:
     post:
       operationId: sessionLogin
@@ -119,6 +183,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Profile' }
+        '401': { $ref: '#/components/responses/Error401' }
         '403': { $ref: '#/components/responses/Error403' }
   /api/v1/consents/:
     get:
@@ -137,7 +202,9 @@ paths:
     post:
       operationId: grantConsent
       summary: Allow a doctor to read your measurements until expiry
-      security: [{ Session: [], CsrfCookie: [], CsrfHeader: [] }]
+      security:
+        - { Bearer: [] }
+        - { Session: [], CsrfCookie: [], CsrfHeader: [] }
       requestBody:
         required: true
         content:
@@ -157,7 +224,9 @@ paths:
     delete:
       operationId: revokeConsent
       summary: Revoke your grant, including repeated requests
-      security: [{ Session: [], CsrfCookie: [], CsrfHeader: [] }]
+      security:
+        - { Bearer: [] }
+        - { Session: [], CsrfCookie: [], CsrfHeader: [] }
       parameters:
         - { name: pk, in: path, required: true, schema: { type: integer, minimum: 1 } }
       responses:
@@ -201,7 +270,9 @@ paths:
       operationId: addMeasurement
       summary: Save a manual measurement or replay a previous submission
       description: Use the same client_id and payload on retry. An unusual blood pressure input requires explicit confirmation per AC-02. The owner is the signed-in patient.
-      security: [{ Session: [], CsrfCookie: [], CsrfHeader: [] }]
+      security:
+        - { Bearer: [] }
+        - { Session: [], CsrfCookie: [], CsrfHeader: [] }
       requestBody:
         required: true
         content:
@@ -291,6 +362,7 @@ paths:
         '403': { $ref: '#/components/responses/Error403' }
 components:
   securitySchemes:
+    Bearer: { type: http, scheme: bearer, bearerFormat: JWT }
     Session: { type: apiKey, in: cookie, name: sessionid }
     CsrfCookie: { type: apiKey, in: cookie, name: csrftoken }
     CsrfHeader: { type: apiKey, in: header, name: X-CSRFToken }
@@ -315,6 +387,11 @@ components:
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+    Error401:
+      description: Missing, expired or invalid Bearer token.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
     Error403:
       description: Missing session, CSRF failure, disallowed role, expired or revoked known grant, or non-loopback access.
       content:
@@ -335,6 +412,11 @@ components:
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+    Error429:
+      description: OTP resend cooldown or hourly request limit reached.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
   schemas:
     Problem:
       type: object
@@ -345,6 +427,46 @@ components:
         status: { type: integer }
         errors:
           description: DRF error codes, nested by serializer field when available.
+    OtpRequest:
+      type: object
+      additionalProperties: false
+      required: [phone]
+      properties:
+        phone:
+          type: string
+          minLength: 9
+          maxLength: 24
+          description: Uzbekistan number; formatting is normalized to 998XXXXXXXXX.
+    OtpVerify:
+      type: object
+      additionalProperties: false
+      required: [phone, challenge_id, code]
+      properties:
+        phone: { type: string, minLength: 9, maxLength: 24 }
+        challenge_id: { type: string, format: uuid }
+        code: { type: string, pattern: '^[0-9]{6}$', writeOnly: true }
+    OtpChallenge:
+      type: object
+      required: [challenge_id, expires_at, retry_after_seconds]
+      properties:
+        challenge_id: { type: string, format: uuid }
+        expires_at: { type: string, format: date-time }
+        retry_after_seconds: { type: integer, const: 60 }
+    RefreshToken:
+      type: object
+      additionalProperties: false
+      required: [refresh]
+      properties: { refresh: { type: string, writeOnly: true } }
+    OtpTokens:
+      type: object
+      required: [access, refresh, token_type, expires_in, user_id, created]
+      properties:
+        access: { type: string, writeOnly: true }
+        refresh: { type: string, writeOnly: true }
+        token_type: { type: string, const: Bearer }
+        expires_in: { type: integer, const: 900 }
+        user_id: { type: integer, minimum: 1 }
+        created: { type: boolean, description: True when the phone was activated for the first time. }
     Credentials:
       type: object
       required: [username, password]

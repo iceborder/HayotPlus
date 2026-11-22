@@ -1,16 +1,82 @@
 from datetime import timezone as dt_timezone
 
+from django.conf import settings
 from django.utils.dateparse import parse_datetime
 from django.utils.timezone import is_aware
 from rest_framework import serializers, status
 from rest_framework.generics import GenericAPIView
 from rest_framework.pagination import CursorPagination
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import MEASUREMENTS_READ, AuditEvent, ConsentGrant
-from .services import account_role, grant_access, record_access, require_patient, revoke_access
+from .services import (
+    OTP_RESEND_COOLDOWN,
+    account_role,
+    grant_access,
+    normalize_phone,
+    record_access,
+    request_otp,
+    require_patient,
+    revoke_access,
+    verify_otp,
+)
+
+
+class StrictSerializer(serializers.Serializer):
+    def to_internal_value(self, data):
+        if hasattr(data, "keys") and set(data.keys()) - self.fields.keys():
+            raise serializers.ValidationError({"non_field_errors": ["Unexpected fields."]})
+        return super().to_internal_value(data)
+
+
+class OtpRequestInput(StrictSerializer):
+    phone = serializers.CharField(min_length=9, max_length=24, trim_whitespace=True)
+
+    def validate_phone(self, value):
+        return normalize_phone(value)
+
+
+class OtpVerifyInput(OtpRequestInput):
+    challenge_id = serializers.UUIDField()
+    code = serializers.RegexField(r"^\d{6}$")
+
+
+class OtpRequestView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = OtpRequestInput(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        challenge, _ = request_otp(serializer.validated_data["phone"])
+        return Response(
+            {
+                "challenge_id": challenge.pk,
+                "expires_at": challenge.expires_at,
+                "retry_after_seconds": int(OTP_RESEND_COOLDOWN.total_seconds()),
+            },
+            status=status.HTTP_202_ACCEPTED,
+        )
+
+
+class OtpVerifyView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = OtpVerifyInput(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user, access, refresh, created = verify_otp(**serializer.validated_data)
+        return Response(
+            {
+                "access": access,
+                "refresh": refresh,
+                "token_type": "Bearer",
+                "expires_in": int(settings.SIMPLE_JWT["ACCESS_TOKEN_LIFETIME"].total_seconds()),
+                "user_id": user.pk,
+                "created": created,
+            }
+        )
 
 
 class GrantInput(serializers.Serializer):

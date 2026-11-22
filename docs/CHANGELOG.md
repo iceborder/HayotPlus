@@ -1,4 +1,6 @@
 # Изменения
 
+21.11.2026 — Реализован локальный первый auth-срез: `POST /api/v1/auth/otp/request/`, fake SMS adapter без внешней отправки и логирования кода, hash OTP, TTL/cooldown/часовой лимит/лимит попыток, одноразовый `POST /api/v1/auth/otp/verify/`, Bearer access/refresh JWT и refresh endpoint. Добавлены модели и миграция phone identity/OTP challenge, JWT-аутентификация рядом с сохранённой session/CSRF demo, OpenAPI и тесты; для HMAC JWT локальный secret теперь не может быть короче 32 байт. Существующие серверные проверки IDOR, scope/expiry/revoke consent и append-only audit сохранены; успешный OTP-вход добавляется в аудит без телефона, OTP или token payload. Причина: первый рабочий срез F-1.1 → F-1.4/F-15.2. ID: F-1.1, F-1.4, F-15.2, BR-08, NFR-09/10, AC-05/06/33. Проверки: `check` без замечаний, миграции без расхождений, 29/29 тестов прошли на SQLite и на временном PostgreSQL 18.1. Ограничения: значения OTP и JWT — локальное предложение D-06; только синтетический fake SMS; нет production SMS, staff 2FA, refresh logout/revocation, KMS/AES-256, юридического подтверждения OQ-03, клиентского закрытия открытой карты и очистки защищённого cache.
+
 19.11.2026 — Создан стартовый пакет: полный текст ТЗ, MASTER, AGENTS, решения и план начала. Выбор frontend оставлен открытым. Код приложения и production-интеграции не созданы.
 

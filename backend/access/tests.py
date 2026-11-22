@@ -8,8 +8,131 @@ from django.utils import timezone
 from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.test import APITestCase
 
-from .models import MEASUREMENTS_READ, AuditEvent, ConsentGrant
-from .services import authorize_measurement_read, record_access
+from .models import MEASUREMENTS_READ, AuditEvent, ConsentGrant, OtpChallenge, PhoneIdentity
+from .services import (
+    OTP_MAX_ATTEMPTS,
+    OTP_MAX_REQUESTS_PER_WINDOW,
+    OTP_RESEND_COOLDOWN,
+    authorize_measurement_read,
+    record_access,
+)
+from .sms import FakeSmsAdapter
+
+
+class OtpTests(APITestCase):
+    request_url = "/api/v1/auth/otp/request/"
+    verify_url = "/api/v1/auth/otp/verify/"
+    phone = "+998 90 123 45 67"
+
+    def setUp(self):
+        FakeSmsAdapter.outbox.clear()
+
+    def request_code(self, phone=None):
+        return self.client.post(self.request_url, {"phone": phone or self.phone}, format="json")
+
+    def verify(self, response, code=None, phone=None):
+        return self.client.post(
+            self.verify_url,
+            {
+                "challenge_id": response.data["challenge_id"],
+                "phone": phone or self.phone,
+                "code": code or FakeSmsAdapter.outbox[-1].code,
+            },
+            format="json",
+        )
+
+    def test_request_hashes_code_and_verify_returns_working_jwt_once(self):
+        requested = self.request_code()
+        self.assertEqual(requested.status_code, 202, requested.data)
+        self.assertEqual(set(requested.data), {"challenge_id", "expires_at", "retry_after_seconds"})
+        self.assertNotIn(FakeSmsAdapter.outbox[0].code, str(requested.data))
+        challenge = OtpChallenge.objects.get(pk=requested.data["challenge_id"])
+        self.assertNotEqual(challenge.code_hash, FakeSmsAdapter.outbox[0].code)
+        self.assertFalse(challenge.identity.user.is_active)
+
+        verified = self.verify(requested)
+        self.assertEqual(verified.status_code, 200, verified.data)
+        self.assertEqual(verified.data["token_type"], "Bearer")
+        self.assertEqual(verified.data["expires_in"], 900)
+        self.assertTrue(verified.data["created"])
+        challenge.refresh_from_db()
+        self.assertIsNotNone(challenge.used_at)
+        self.assertEqual(self.verify(requested).status_code, 400)
+
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {verified.data['access']}")
+        profile = self.client.get("/api/v1/profile/")
+        self.assertEqual(profile.status_code, 200, profile.data)
+        self.assertEqual(profile.data["id"], verified.data["user_id"])
+        refreshed = self.client.post(
+            "/api/v1/auth/token/refresh/", {"refresh": verified.data["refresh"]}, format="json"
+        )
+        self.assertEqual(refreshed.status_code, 200, refreshed.data)
+        self.assertIn("access", refreshed.data)
+        self.assertTrue(AuditEvent.objects.filter(owner_id=verified.data["user_id"], action="login").exists())
+
+    def test_expiry_phone_binding_replacement_and_malformed_input(self):
+        requested = self.request_code()
+        code = FakeSmsAdapter.outbox[-1].code
+        challenge = OtpChallenge.objects.get(pk=requested.data["challenge_id"])
+        with patch("access.services.timezone.now", return_value=challenge.expires_at):
+            self.assertEqual(self.verify(requested, code=code).status_code, 400)
+
+        with patch("access.services.timezone.now", return_value=challenge.created_at + OTP_RESEND_COOLDOWN):
+            replacement = self.request_code(phone="901234567")
+        self.assertEqual(replacement.status_code, 202, replacement.data)
+        self.assertEqual(PhoneIdentity.objects.count(), 1)
+        self.assertEqual(self.verify(requested, code=code).status_code, 400)
+        self.assertEqual(self.verify(replacement, phone="+998 91 000 00 00").status_code, 400)
+        for payload in ({}, {"phone": "+7 900 000 00 00"}, {"phone": self.phone, "extra": "x"}):
+            with self.subTest(payload=payload):
+                self.assertEqual(self.client.post(self.request_url, payload, format="json").status_code, 400)
+
+    def test_wrong_code_attempts_are_persisted_and_lock_challenge(self):
+        requested = self.request_code()
+        actual = FakeSmsAdapter.outbox[-1].code
+        wrong = "000000" if actual != "000000" else "111111"
+        for attempt in range(OTP_MAX_ATTEMPTS):
+            response = self.verify(requested, code=wrong)
+            self.assertEqual(response.status_code, 400, (attempt, response.data))
+        challenge = OtpChallenge.objects.get(pk=requested.data["challenge_id"])
+        self.assertEqual(challenge.attempts, OTP_MAX_ATTEMPTS)
+        self.assertIsNotNone(challenge.invalidated_at)
+        self.assertEqual(self.verify(requested, code=actual).status_code, 400)
+
+    def test_resend_cooldown_and_hourly_limit(self):
+        first = self.request_code()
+        self.assertEqual(first.status_code, 202)
+        self.assertEqual(self.request_code().status_code, 429)
+        current = OtpChallenge.objects.get(pk=first.data["challenge_id"]).created_at
+        for _ in range(OTP_MAX_REQUESTS_PER_WINDOW - 1):
+            current += OTP_RESEND_COOLDOWN
+            with patch("access.services.timezone.now", return_value=current):
+                self.assertEqual(self.request_code().status_code, 202)
+        current += OTP_RESEND_COOLDOWN
+        with patch("access.services.timezone.now", return_value=current):
+            self.assertEqual(self.request_code().status_code, 429)
+        self.assertEqual(len(FakeSmsAdapter.outbox), OTP_MAX_REQUESTS_PER_WINDOW)
+
+    def test_otp_jwt_can_create_revoke_consent_and_read_audit(self):
+        doctor = get_user_model().objects.create_user("synthetic-otp-doctor")
+        doctor.groups.add(Group.objects.create(name="doctor"))
+        requested = self.request_code()
+        verified = self.verify(requested)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {verified.data['access']}")
+        grant = self.client.post(
+            "/api/v1/consents/",
+            {
+                "grantee_id": doctor.pk,
+                "scope": MEASUREMENTS_READ,
+                "expires_at": (timezone.now() + timedelta(hours=1)).isoformat(),
+            },
+            format="json",
+        )
+        self.assertEqual(grant.status_code, 201, grant.data)
+        self.assertEqual(self.client.delete(f"/api/v1/consents/{grant.data['id']}/").status_code, 204)
+        audit = self.client.get("/api/v1/audit/")
+        self.assertEqual(audit.status_code, 200, audit.data)
+        self.assertTrue(any(row["action"] == "revoke" for row in audit.data["results"]))
 
 
 class ConsentTests(APITestCase):
