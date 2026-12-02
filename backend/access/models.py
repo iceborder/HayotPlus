@@ -14,6 +14,7 @@ class PhoneIdentity(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="phone_identity")
     phone = models.CharField(max_length=12, unique=True)
     created_at = models.DateTimeField(default=timezone.now)
+    verified_at = models.DateTimeField(null=True)
 
 
 class OtpChallenge(models.Model):
@@ -68,3 +69,50 @@ class AuditEvent(models.Model):
 
     class Meta:
         indexes = [models.Index(fields=["owner_id", "-id"], name="access_audit_owner_idx")]
+
+
+class PatientPlaces(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    home = models.SlugField(max_length=24, blank=True)
+    work = models.SlugField(max_length=24, blank=True)
+    school = models.SlugField(max_length=24, blank=True)
+
+
+class RevokedRefresh(models.Model):
+    jti = models.UUIDField(primary_key=True, editable=False)
+    expires_at = models.DateTimeField(db_index=True)
+
+
+class StaffTotpState(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    last_step = models.BigIntegerField(default=-1)
+    failures = models.PositiveSmallIntegerField(default=0)
+    locked_until = models.DateTimeField(null=True)
+
+
+class AuthAttemptWindow(models.Model):
+    """Short-lived counters; HMAC keys contain neither usernames nor IP addresses."""
+
+    key = models.CharField(max_length=64, primary_key=True)
+    started_at = models.DateTimeField(default=timezone.now, db_index=True)
+    attempts = models.PositiveIntegerField(default=0)
+
+
+class SosEvent(models.Model):
+    class Outcome(models.TextChoices):
+        CANCELLED = "cancelled"
+        DIALER_REQUESTED = "dialer_requested"
+
+    id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
+    patient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    client_id = models.UUIDField()
+    started_at = models.DateTimeField()
+    recorded_at = models.DateTimeField(default=timezone.now)
+    outcome = models.CharField(max_length=16, choices=Outcome)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["patient", "client_id"], name="access_sos_attempt_per_patient"),
+            models.CheckConstraint(condition=models.Q(outcome__in=["cancelled", "dialer_requested"]),
+                                   name="access_sos_valid_outcome"),
+        ]

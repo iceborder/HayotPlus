@@ -4,13 +4,15 @@ from ipaddress import ip_address
 from django.http import JsonResponse
 from rest_framework.views import exception_handler
 
+from .cabinet import matches_cabinet_session
+
 
 def problem(status, **extra):
     return {"type": "about:blank", "title": HTTPStatus(status).phrase, "status": status, **extra}
 
 
-def problem_response(status):
-    return JsonResponse(problem(status), status=status, content_type="application/problem+json")
+def problem_response(status, **extra):
+    return JsonResponse(problem(status, **extra), status=status, content_type="application/problem+json")
 
 
 def csrf_error(request, reason=""):
@@ -46,3 +48,17 @@ class LocalDemoMiddleware:
             "object-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"
         )
         return response
+
+
+class CabinetSessionMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        stamp = request.headers.get("X-HayotPlus-Cabinet-Session")
+        if request.path_info.startswith("/api/v1/") and stamp is not None:
+            if request.headers.get("Authorization") or not matches_cabinet_session(request, stamp):
+                response = problem_response(403, errors="cabinet_session_changed")
+                response["Cache-Control"] = "no-store, private"
+                return response
+        return self.get_response(request)

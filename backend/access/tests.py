@@ -6,9 +6,9 @@ from django.contrib.auth.models import Group
 from django.db import DatabaseError, connection, transaction
 from django.utils import timezone
 from rest_framework.exceptions import NotFound, PermissionDenied
-from rest_framework.test import APITestCase
+from rest_framework.test import APIClient, APITestCase
 
-from .models import MEASUREMENTS_READ, AuditEvent, ConsentGrant, OtpChallenge, PhoneIdentity
+from .models import MEASUREMENTS_READ, AuditEvent, ConsentGrant, OtpChallenge, PhoneIdentity, RevokedRefresh
 from .services import (
     OTP_MAX_ATTEMPTS,
     OTP_MAX_REQUESTS_PER_WINDOW,
@@ -86,6 +86,44 @@ class OtpTests(APITestCase):
         for payload in ({}, {"phone": "+7 900 000 00 00"}, {"phone": self.phone, "extra": "x"}):
             with self.subTest(payload=payload):
                 self.assertEqual(self.client.post(self.request_url, payload, format="json").status_code, 400)
+
+    def test_browser_verification_enforces_csrf_and_sets_session_without_returning_tokens(self):
+        requested = self.request_code()
+        browser = APIClient(enforce_csrf_checks=True, REMOTE_ADDR="127.0.0.1")
+        browser.get("/")
+        csrf = browser.cookies["csrftoken"].value
+        payload = {"phone": self.phone, "code": FakeSmsAdapter.outbox[-1].code,
+                   "challenge_id": requested.data["challenge_id"]}
+        path = "/api/v1/auth/otp/session/"
+        self.assertEqual(browser.post(path, payload, format="json").status_code, 403)
+        result = browser.post(path, payload, format="json", HTTP_X_CSRFTOKEN=csrf)
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(set(result.data), {"user_id"})
+        self.assertNotEqual(browser.cookies["csrftoken"].value, csrf)
+        self.assertEqual(browser.get("/api/v1/profile/").json()["id"], result.data["user_id"])
+        self.assertEqual(self.verify(requested).status_code, 400)
+
+    def test_revocation_keeps_no_token_and_revoked_refresh_cannot_mint_access(self):
+        verified = self.verify(self.request_code())
+        payload = {"refresh": verified.data["refresh"]}
+        self.assertEqual(self.client.post("/api/v1/auth/token/revoke/", payload, format="json").status_code, 204)
+        self.assertEqual(self.client.post("/api/v1/auth/token/revoke/", payload, format="json").status_code, 204)
+        self.assertEqual(self.client.post("/api/v1/auth/token/refresh/", payload, format="json").status_code, 401)
+        self.assertEqual(RevokedRefresh.objects.count(), 1)
+        self.assertEqual(AuditEvent.objects.filter(action="revoke", object_type="refresh_session").count(), 1)
+
+    def test_disabled_existing_phone_account_stays_disabled(self):
+        requested = self.request_code()
+        verified = self.verify(requested)
+        user = get_user_model().objects.get(pk=verified.data["user_id"])
+        user.is_active = False
+        user.save(update_fields=["is_active"])
+        first = OtpChallenge.objects.get(pk=requested.data["challenge_id"])
+        with patch("access.services.timezone.now", return_value=first.created_at + OTP_RESEND_COOLDOWN):
+            next_code = self.request_code()
+        self.assertEqual(self.verify(next_code).status_code, 400)
+        user.refresh_from_db()
+        self.assertFalse(user.is_active)
 
     def test_wrong_code_attempts_are_persisted_and_lock_challenge(self):
         requested = self.request_code()
@@ -245,3 +283,22 @@ class ConsentTests(APITestCase):
         self.client.force_authenticate(self.doctor)
         response = self.client.get("/api/v1/profile/", {"id": self.patient.pk})
         self.assertEqual(response.data, {"id": self.doctor.pk, "username": self.doctor.username, "role": "doctor"})
+
+
+class PlacesTests(APITestCase):
+    def test_patient_can_save_clear_and_read_only_their_manual_districts(self):
+        user_model = get_user_model()
+        patient = user_model.objects.create_user(username="synthetic-places-patient")
+        other = user_model.objects.create_user(username="synthetic-places-other")
+        path = "/api/v1/profile/places/"
+        self.client.force_authenticate(patient)
+        self.assertEqual(self.client.get(path).json(), {"home": "", "work": "", "school": ""})
+        self.assertEqual(self.client.patch(path, {"home": "yunusobod", "work": "chilonzor"}, format="json").status_code, 200)
+        self.assertEqual(self.client.patch(path, {"school": "mirobod", "latitude": 41.2}, format="json").status_code, 400)
+        self.assertEqual(self.client.patch(path, {"school": "unknown"}, format="json").status_code, 400)
+        response = self.client.patch(path, {"work": ""}, format="json")
+        self.assertEqual(response.json(), {"home": "yunusobod", "work": "", "school": ""})
+        self.client.force_authenticate(other)
+        self.assertEqual(self.client.get(path).json()["home"], "")
+        other.groups.add(Group.objects.create(name="clinic"))
+        self.assertEqual(self.client.get(path).status_code, 403)
