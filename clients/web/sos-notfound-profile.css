@@ -1,0 +1,34 @@
+/* Визуальная итерация 2: SOS, 404, профиль. Отдельный CSS (style.css не меняется — см. docs/CHANGELOG.md).
+   Только визуальные различия; тексты, идентификаторы, таймер и tel-ссылки не меняются. Значения через токены MASTER. */
+
+/* 1. SOS: подготовка звонка — первичный вес, тренировка — вторичная. */
+.sos-training { border-color: var(--line); }
+.sos-training .button { color: var(--muted); border-color: var(--line); }
+.sos-training h2 { color: var(--text); }
+
+/* 2. 404: отдельная карточка восстановления; на телефоне ссылки вертикально. */
+.not-found-card { display: grid; gap: var(--s2); inline-size: 100%; }
+.not-found-card p { margin: 0; }
+.not-found-actions { display: grid; gap: var(--s1); justify-items: stretch; }
+.not-found-actions .button, .not-found-actions .text-link { inline-size: 100%; }
+@media (min-width: 701px) {
+  .not-found-actions { display: flex; justify-content: flex-start; }
+  .not-found-actions .button, .not-found-actions .text-link { inline-size: auto; }
+}
+
+/* 3. Профиль: районы отделены от настроек текста/уведомлений; вкладки выровнены. */
+.profile-places {
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  padding: var(--s2);
+  margin-block-end: var(--s2);
+}
+.text-settings { padding-block: var(--s2); border-block: 1px solid var(--line); margin-block: var(--s2); }
+.cabinet-nav a {
+  flex: 1 1 auto;
+  justify-items: center;
+  text-align: center;
+  border: 1px solid var(--line);
+  background: transparent;
+}
+.cabinet-nav a[aria-current="page"] { background: var(--gold); border-color: var(--gold); color: var(--deep); }

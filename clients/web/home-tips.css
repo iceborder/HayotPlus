@@ -1,0 +1,123 @@
+/* HayotPlus — Stage 4: daily tips (hero tip + overview disclosure).
+   Tokens only per MASTER.md; no animation; supports 200% text and elderly mode. */
+
+/* --- Hero tip --- */
+.hero-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+  padding: var(--s2);
+  background: var(--bg-elevated-2);
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  overflow-wrap: anywhere;
+}
+
+.hero-tip > svg {
+  flex: none;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  color: var(--gold);
+}
+
+.hero-tip-content {
+  min-inline-size: 0;
+  flex: 1;
+  display: grid;
+  gap: var(--s1);
+}
+
+.hero-tip-content strong {
+  font: 700 1.125rem/1.3 var(--sans);
+  letter-spacing: -.01em;
+  color: var(--text);
+}
+
+.hero-tip-content p { margin: 0; color: var(--text-muted); }
+
+.daily-tip-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.daily-tip-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .375rem;
+  max-inline-size: 100%;
+  padding: .25rem .625rem;
+  border: 1px solid var(--border);
+  border-radius: var(--chip-radius);
+  font: 600 var(--small-text, .8125rem)/1.4 var(--body-sans);
+  color: var(--text-muted);
+}
+
+.daily-tip-chip svg {
+  flex: none;
+  inline-size: 1em;
+  block-size: 1em;
+  color: var(--gold);
+  align-self: center;
+}
+
+/* --- Overview disclosure --- */
+.hero-overview-stack { min-inline-size: 0; }
+
+.daily-tips {
+  margin-block-start: var(--s2);
+  padding: var(--s1) var(--s2);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+}
+
+.daily-tips summary {
+  min-height: 48px;
+  display: list-item;
+  align-content: center;
+  cursor: pointer;
+  color: var(--gold);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+  padding-inline-start: .25rem;
+}
+
+.daily-tips summary::marker,
+.daily-tips summary::-webkit-details-marker {
+  color: var(--gold);
+}
+
+.daily-tips[open] summary { margin-block-end: var(--s1); }
+.daily-tips p { margin-block: 0 var(--s1); overflow-wrap: anywhere; }
+
+.daily-tip-list {
+  display: grid;
+  gap: var(--s1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.daily-tip-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: .5rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  color: var(--text-muted);
+}
+
+.daily-tip-list svg {
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin-block-start: .2em;
+  color: var(--gold);
+}
+
+.daily-tip-list li > :is(p, span) { margin: 0; min-inline-size: 0; }
+.daily-tip-time { white-space: nowrap; }

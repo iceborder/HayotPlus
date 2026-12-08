@@ -12,8 +12,11 @@ def main():
     # A new launcher process starts a fresh session unless the caller supplies a key.
     env.setdefault("HAYOTPLUS_SECRET_KEY", secrets.token_urlsafe(64))
     directory = Path(__file__).resolve().parent
-    for args in (["migrate", "--noinput"], ["seed_demo_air"],
-                 ["runserver", "127.0.0.1:8041", "--noreload"]):
+    commands = [["migrate", "--noinput"], ["seed_demo_air"]]
+    if env["HAYOTPLUS_DB"] == "sqlite-demo":
+        commands.append(["seed_demo_appointments"])
+    commands.append(["runserver", "127.0.0.1:8041", "--noreload"])
+    for args in commands:
         subprocess.run([sys.executable, "manage.py", *args], cwd=directory, env=env, check=True)
 
 

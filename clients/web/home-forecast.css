@@ -1,0 +1,181 @@
+/* Прогноз погоды главной, Stage 5 (не style.css — см. docs/CHANGELOG.md).
+   Контракт разметки: home-forecast.jsx — section.home-forecast.wrap,
+   табы .forecast-tabs, список .forecast-tiles (ul) с li > .forecast-tile,
+   детали .forecast-day-details, подпись .forecast-source / .forecast-empty.
+   Только токены style.css; фиксированных высот текста нет. */
+
+/* Секция: чистая панель на всю ширину под обзором/hero. */
+.home-forecast.wrap {
+  container: weekly / inline-size;
+  margin-block: var(--space-48);
+  padding: var(--s3);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  overflow-wrap: anywhere;
+}
+.home-forecast.wrap > h2 {
+  margin: 0 0 var(--s2);
+  font: 700 1.75rem/1.2 var(--sans);
+}
+
+/* Табы: две цели ≥48px, состояние aria-selected — золото. */
+.forecast-tabs {
+  display: flex;
+  gap: var(--s2);
+  margin: 0 0 var(--s3);
+  padding: 0;
+  border: 0;
+  flex-wrap: wrap;
+}
+.forecast-tabs button {
+  min-height: 48px;
+  padding: var(--s1) var(--s3);
+  font: inherit;
+  font-weight: 650;
+  max-inline-size: 100%;
+  color: var(--text);
+  background: var(--deep);
+  border: 1px solid var(--line);
+  border-radius: var(--button-radius);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.forecast-tabs button:hover { background: var(--surface); }
+.forecast-tabs button[aria-selected='true'] {
+  background: var(--gold);
+  color: var(--on-accent);
+  border-color: var(--gold);
+}
+
+/* Плитки: 7 равных колонок на десктопе; на узком экране горизонтальная
+   прокрутка со scroll-snap — страница не расширяется при 320px и 200% текста. */
+.forecast-tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--s2);
+}
+.forecast-tiles > li { display: grid; min-inline-size: 0; }
+@container weekly (max-width: 49rem) {
+  .forecast-tiles {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: min(82%, 10rem);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    padding-block-end: var(--s1);
+    max-inline-size: 100%;
+  }
+  .forecast-tiles > li { scroll-snap-align: start; }
+}
+@media (max-width: 45rem) {
+  .home-forecast.wrap { padding: var(--s1); }
+}
+
+/* Плитка дня: button или div; выбранная (aria-expanded) и сегодняшняя (data-today). */
+.forecast-tile {
+  display: grid;
+  align-content: start;
+  gap: var(--s1);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--s2);
+  font: inherit;
+  color: var(--text);
+  text-align: start;
+  background: var(--bg-elevated-2);
+  border: 1px solid var(--line);
+  border-radius: var(--button-radius);
+  overflow-wrap: anywhere;
+}
+button.forecast-tile { cursor: pointer; }
+button.forecast-tile:disabled { cursor: default; }
+button.forecast-tile:hover:not(:disabled) { border-color: var(--accent); }
+.forecast-tile[aria-expanded='true'] {
+  border-color: var(--gold);
+  background: var(--bg);
+}
+.forecast-tile[data-today='true'] {
+  border: 2px solid var(--gold);
+}
+.forecast-weekday { font-weight: 650; }
+.forecast-date { color: var(--muted); font-size: .875rem; }
+.forecast-icon { color: var(--info); inline-size: 1.75em; block-size: 1.75em; }
+.forecast-temps { font-weight: 700; font-variant-numeric: tabular-nums; }
+.forecast-rain { color: var(--text-muted); display: flex; align-items: baseline; gap: .25rem; }
+.forecast-air-status { color: var(--text-muted); font-size: .875rem; }
+.forecast-rain svg { flex: none; color: var(--info); inline-size: .9em; block-size: .9em; }
+
+/* Бейдж дня: coldest / best; не реклама, только сводка. */
+.forecast-badge {
+  justify-self: start;
+  padding: .15rem .375rem;
+  font-size: var(--small-text);
+  font-weight: 650;
+  color: var(--deep);
+  background: var(--gold);
+  border-radius: var(--chip-radius);
+}
+.forecast-badge[data-badge='coldest'] { background: var(--info); color: var(--on-accent); }
+.forecast-badge[data-badge='best'] { background: var(--aqi-good); color: var(--on-accent); }
+
+/* Точка качества воздуха: категория берётся у плитки, цвет — токен --aqi-*. */
+.forecast-air-dot {
+  display: inline-block;
+  width: .625rem;
+  height: .625rem;
+  margin-inline-end: .25rem;
+  border-radius: 50%;
+  border: 1px solid var(--text-muted);
+}
+.forecast-tile[data-category='good'] .forecast-air-dot { background: var(--aqi-good); }
+.forecast-tile[data-category='moderate'] .forecast-air-dot { background: var(--aqi-moderate); }
+.forecast-tile[data-category='sensitive'] .forecast-air-dot { background: var(--aqi-sensitive); }
+.forecast-tile[data-category='unhealthy'] .forecast-air-dot { background: var(--aqi-unhealthy); }
+.forecast-tile[data-category='very-unhealthy'] .forecast-air-dot { background: var(--aqi-very-unhealthy); }
+.forecast-tile[data-category='hazardous'] .forecast-air-dot { background: var(--aqi-hazardous); }
+
+/* Детали выбранного дня: dl переносится по колонкам при росте текста. */
+.forecast-day-details {
+  margin: var(--s3) 0 0;
+  padding: var(--s3);
+  background: var(--deep);
+  border: 1px solid var(--line);
+  border-radius: var(--button-radius);
+}
+.forecast-day-details h3 { margin: 0 0 var(--s2); }
+.forecast-day-details p { margin: var(--s2) 0 0; }
+.forecast-day-details p strong { margin-inline-end: var(--s1); }
+.forecast-day-details dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: var(--s1) var(--s3);
+}
+.forecast-day-details dt { color: var(--muted); }
+.forecast-day-details dd {
+  margin: 0 0 var(--s1);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* Источник и пустое состояние. */
+.forecast-source { margin: var(--s2) 0 0; color: var(--muted); font-size: .875rem; }
+.forecast-empty {
+  color: var(--muted);
+}
+div.forecast-empty {
+  margin: var(--s2) 0 0;
+  padding: var(--s2);
+  border: 1px dashed var(--line);
+  border-radius: var(--control-radius);
+}
+
+/* Движение не анимируем; при 200% текста высоты остаются содержимыми. */
+@media (prefers-reduced-motion: reduce) {
+  .forecast-tiles, .forecast-tile, .forecast-tabs button { transition: none; scroll-behavior: auto; }
+}

@@ -1,0 +1,54 @@
+.overview-data-status {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.overview-source {
+  display: inline-block;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.overview-weather-details {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--s1);
+}
+
+.overview-skeleton {
+  display: grid;
+  gap: var(--s1);
+  padding-block: var(--s1);
+}
+
+.overview-skeleton span {
+  block-size: 1rem;
+  inline-size: 75%;
+  border-radius: var(--s1);
+  background: var(--line);
+}
+
+.overview-skeleton span:first-child {
+  block-size: 2.5rem;
+  inline-size: 55%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .overview-skeleton span {
+    background: linear-gradient(100deg, var(--line) 25%, var(--muted) 50%, var(--line) 75%);
+    background-size: 250% 100%;
+    animation: overview-shimmer 1.4s linear 3;
+    animation-fill-mode: forwards;
+  }
+}
+
+@keyframes overview-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}

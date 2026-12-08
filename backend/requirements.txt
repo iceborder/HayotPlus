@@ -1,0 +1,11 @@
+# HayotPlus backend — зависимости для установки через pip.
+# Источник версий — backend/pyproject.toml и backend/uv.lock; они остаются
+# авторитетными. Этот файл для установки обычным pip в виртуальное окружение.
+# Python: 3.13 (см. pyproject.toml: requires-python = ">=3.13,<3.14").
+
+Django>=5.2,<5.3
+djangorestframework>=3.16,<4
+djangorestframework-simplejwt==5.5.1
+mcp==1.30.0
+psycopg[binary]>=3.1.8,<4
+pyotp==2.12.1

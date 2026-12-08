@@ -6,10 +6,171 @@ from django.contrib.auth.models import Group
 from django.db import DatabaseError, connection, transaction
 from django.utils import timezone
 from rest_framework.exceptions import NotFound, PermissionDenied
-from rest_framework.test import APITestCase
+from rest_framework.test import APIClient, APITestCase
 
-from .models import MEASUREMENTS_READ, AuditEvent, ConsentGrant
-from .services import authorize_measurement_read, record_access
+from .models import MEASUREMENTS_READ, AuditEvent, ConsentGrant, OtpChallenge, PhoneIdentity, RevokedRefresh
+from .services import (
+    OTP_MAX_ATTEMPTS,
+    OTP_MAX_REQUESTS_PER_WINDOW,
+    OTP_RESEND_COOLDOWN,
+    authorize_measurement_read,
+    record_access,
+)
+from .sms import FakeSmsAdapter
+
+
+class OtpTests(APITestCase):
+    request_url = "/api/v1/auth/otp/request/"
+    verify_url = "/api/v1/auth/otp/verify/"
+    phone = "+998 90 123 45 67"
+
+    def setUp(self):
+        FakeSmsAdapter.outbox.clear()
+
+    def request_code(self, phone=None):
+        return self.client.post(self.request_url, {"phone": phone or self.phone}, format="json")
+
+    def verify(self, response, code=None, phone=None):
+        return self.client.post(
+            self.verify_url,
+            {
+                "challenge_id": response.data["challenge_id"],
+                "phone": phone or self.phone,
+                "code": code or FakeSmsAdapter.outbox[-1].code,
+            },
+            format="json",
+        )
+
+    def test_request_hashes_code_and_verify_returns_working_jwt_once(self):
+        requested = self.request_code()
+        self.assertEqual(requested.status_code, 202, requested.data)
+        self.assertEqual(set(requested.data), {"challenge_id", "expires_at", "retry_after_seconds"})
+        self.assertNotIn(FakeSmsAdapter.outbox[0].code, str(requested.data))
+        challenge = OtpChallenge.objects.get(pk=requested.data["challenge_id"])
+        self.assertNotEqual(challenge.code_hash, FakeSmsAdapter.outbox[0].code)
+        self.assertFalse(challenge.identity.user.is_active)
+
+        verified = self.verify(requested)
+        self.assertEqual(verified.status_code, 200, verified.data)
+        self.assertEqual(verified.data["token_type"], "Bearer")
+        self.assertEqual(verified.data["expires_in"], 900)
+        self.assertTrue(verified.data["created"])
+        challenge.refresh_from_db()
+        self.assertIsNotNone(challenge.used_at)
+        self.assertEqual(self.verify(requested).status_code, 400)
+
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {verified.data['access']}")
+        profile = self.client.get("/api/v1/profile/")
+        self.assertEqual(profile.status_code, 200, profile.data)
+        self.assertEqual(profile.data["id"], verified.data["user_id"])
+        refreshed = self.client.post(
+            "/api/v1/auth/token/refresh/", {"refresh": verified.data["refresh"]}, format="json"
+        )
+        self.assertEqual(refreshed.status_code, 200, refreshed.data)
+        self.assertIn("access", refreshed.data)
+        self.assertTrue(AuditEvent.objects.filter(owner_id=verified.data["user_id"], action="login").exists())
+
+    def test_expiry_phone_binding_replacement_and_malformed_input(self):
+        requested = self.request_code()
+        code = FakeSmsAdapter.outbox[-1].code
+        challenge = OtpChallenge.objects.get(pk=requested.data["challenge_id"])
+        with patch("access.services.timezone.now", return_value=challenge.expires_at):
+            self.assertEqual(self.verify(requested, code=code).status_code, 400)
+
+        with patch("access.services.timezone.now", return_value=challenge.created_at + OTP_RESEND_COOLDOWN):
+            replacement = self.request_code(phone="901234567")
+        self.assertEqual(replacement.status_code, 202, replacement.data)
+        self.assertEqual(PhoneIdentity.objects.count(), 1)
+        self.assertEqual(self.verify(requested, code=code).status_code, 400)
+        self.assertEqual(self.verify(replacement, phone="+998 91 000 00 00").status_code, 400)
+        for payload in ({}, {"phone": "+7 900 000 00 00"}, {"phone": self.phone, "extra": "x"}):
+            with self.subTest(payload=payload):
+                self.assertEqual(self.client.post(self.request_url, payload, format="json").status_code, 400)
+
+    def test_browser_verification_enforces_csrf_and_sets_session_without_returning_tokens(self):
+        requested = self.request_code()
+        browser = APIClient(enforce_csrf_checks=True, REMOTE_ADDR="127.0.0.1")
+        browser.get("/")
+        csrf = browser.cookies["csrftoken"].value
+        payload = {"phone": self.phone, "code": FakeSmsAdapter.outbox[-1].code,
+                   "challenge_id": requested.data["challenge_id"]}
+        path = "/api/v1/auth/otp/session/"
+        self.assertEqual(browser.post(path, payload, format="json").status_code, 403)
+        result = browser.post(path, payload, format="json", HTTP_X_CSRFTOKEN=csrf)
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(set(result.data), {"user_id"})
+        self.assertNotEqual(browser.cookies["csrftoken"].value, csrf)
+        self.assertEqual(browser.get("/api/v1/profile/").json()["id"], result.data["user_id"])
+        self.assertEqual(self.verify(requested).status_code, 400)
+
+    def test_revocation_keeps_no_token_and_revoked_refresh_cannot_mint_access(self):
+        verified = self.verify(self.request_code())
+        payload = {"refresh": verified.data["refresh"]}
+        self.assertEqual(self.client.post("/api/v1/auth/token/revoke/", payload, format="json").status_code, 204)
+        self.assertEqual(self.client.post("/api/v1/auth/token/revoke/", payload, format="json").status_code, 204)
+        self.assertEqual(self.client.post("/api/v1/auth/token/refresh/", payload, format="json").status_code, 401)
+        self.assertEqual(RevokedRefresh.objects.count(), 1)
+        self.assertEqual(AuditEvent.objects.filter(action="revoke", object_type="refresh_session").count(), 1)
+
+    def test_disabled_existing_phone_account_stays_disabled(self):
+        requested = self.request_code()
+        verified = self.verify(requested)
+        user = get_user_model().objects.get(pk=verified.data["user_id"])
+        user.is_active = False
+        user.save(update_fields=["is_active"])
+        first = OtpChallenge.objects.get(pk=requested.data["challenge_id"])
+        with patch("access.services.timezone.now", return_value=first.created_at + OTP_RESEND_COOLDOWN):
+            next_code = self.request_code()
+        self.assertEqual(self.verify(next_code).status_code, 400)
+        user.refresh_from_db()
+        self.assertFalse(user.is_active)
+
+    def test_wrong_code_attempts_are_persisted_and_lock_challenge(self):
+        requested = self.request_code()
+        actual = FakeSmsAdapter.outbox[-1].code
+        wrong = "000000" if actual != "000000" else "111111"
+        for attempt in range(OTP_MAX_ATTEMPTS):
+            response = self.verify(requested, code=wrong)
+            self.assertEqual(response.status_code, 400, (attempt, response.data))
+        challenge = OtpChallenge.objects.get(pk=requested.data["challenge_id"])
+        self.assertEqual(challenge.attempts, OTP_MAX_ATTEMPTS)
+        self.assertIsNotNone(challenge.invalidated_at)
+        self.assertEqual(self.verify(requested, code=actual).status_code, 400)
+
+    def test_resend_cooldown_and_hourly_limit(self):
+        first = self.request_code()
+        self.assertEqual(first.status_code, 202)
+        self.assertEqual(self.request_code().status_code, 429)
+        current = OtpChallenge.objects.get(pk=first.data["challenge_id"]).created_at
+        for _ in range(OTP_MAX_REQUESTS_PER_WINDOW - 1):
+            current += OTP_RESEND_COOLDOWN
+            with patch("access.services.timezone.now", return_value=current):
+                self.assertEqual(self.request_code().status_code, 202)
+        current += OTP_RESEND_COOLDOWN
+        with patch("access.services.timezone.now", return_value=current):
+            self.assertEqual(self.request_code().status_code, 429)
+        self.assertEqual(len(FakeSmsAdapter.outbox), OTP_MAX_REQUESTS_PER_WINDOW)
+
+    def test_otp_jwt_can_create_revoke_consent_and_read_audit(self):
+        doctor = get_user_model().objects.create_user("synthetic-otp-doctor")
+        doctor.groups.add(Group.objects.create(name="doctor"))
+        requested = self.request_code()
+        verified = self.verify(requested)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {verified.data['access']}")
+        grant = self.client.post(
+            "/api/v1/consents/",
+            {
+                "grantee_id": doctor.pk,
+                "scope": MEASUREMENTS_READ,
+                "expires_at": (timezone.now() + timedelta(hours=1)).isoformat(),
+            },
+            format="json",
+        )
+        self.assertEqual(grant.status_code, 201, grant.data)
+        self.assertEqual(self.client.delete(f"/api/v1/consents/{grant.data['id']}/").status_code, 204)
+        audit = self.client.get("/api/v1/audit/")
+        self.assertEqual(audit.status_code, 200, audit.data)
+        self.assertTrue(any(row["action"] == "revoke" for row in audit.data["results"]))
 
 
 class ConsentTests(APITestCase):
@@ -122,3 +283,22 @@ class ConsentTests(APITestCase):
         self.client.force_authenticate(self.doctor)
         response = self.client.get("/api/v1/profile/", {"id": self.patient.pk})
         self.assertEqual(response.data, {"id": self.doctor.pk, "username": self.doctor.username, "role": "doctor"})
+
+
+class PlacesTests(APITestCase):
+    def test_patient_can_save_clear_and_read_only_their_manual_districts(self):
+        user_model = get_user_model()
+        patient = user_model.objects.create_user(username="synthetic-places-patient")
+        other = user_model.objects.create_user(username="synthetic-places-other")
+        path = "/api/v1/profile/places/"
+        self.client.force_authenticate(patient)
+        self.assertEqual(self.client.get(path).json(), {"home": "", "work": "", "school": ""})
+        self.assertEqual(self.client.patch(path, {"home": "yunusobod", "work": "chilonzor"}, format="json").status_code, 200)
+        self.assertEqual(self.client.patch(path, {"school": "mirobod", "latitude": 41.2}, format="json").status_code, 400)
+        self.assertEqual(self.client.patch(path, {"school": "unknown"}, format="json").status_code, 400)
+        response = self.client.patch(path, {"work": ""}, format="json")
+        self.assertEqual(response.json(), {"home": "yunusobod", "work": "", "school": ""})
+        self.client.force_authenticate(other)
+        self.assertEqual(self.client.get(path).json()["home"], "")
+        other.groups.add(Group.objects.create(name="clinic"))
+        self.assertEqual(self.client.get(path).status_code, 403)

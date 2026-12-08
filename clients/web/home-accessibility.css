@@ -1,0 +1,64 @@
+.header :focus-visible,
+.footer :focus-visible,
+.skip:focus-visible,
+.route-home :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Leave room for the 2px outline and its 3px offset inside the scrollport. */
+.route-home .forecast-tiles {
+  padding: 5px;
+  scroll-padding-inline: 5px;
+}
+
+.header .brand,
+.footer .brand,
+.footer-links a,
+.skip {
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+}
+.header nav a,
+.overview-title a.overview-chip {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+}
+.overview-context a,
+.overview-source,
+.forecast-source a {
+  display: inline-block;
+  align-content: center;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  max-inline-size: 100%;
+}
+.overview-category-icon {
+  flex: none;
+  inline-size: 1.2em;
+  block-size: 1.2em;
+}
+
+@media (max-width: 900px) {
+  .overview-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  .overview-grid > .overview-panel {
+    grid-row: auto;
+    grid-template-rows: auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .hero h1 {
+    font-size: clamp(2rem, 9vw, 2.6rem);
+  }
+  .hero-story .actions .button {
+    inline-size: 100%;
+    max-inline-size: 100%;
+    justify-content: center;
+  }
+}
