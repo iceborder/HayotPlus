@@ -9,7 +9,7 @@
 В первом терминале запустите API с учебными данными:
 
 ```sh
-git clone https://github.com/iceborder/HayotPlus.git
+git clone -b codex/hayotplus-otp-patient-web https://github.com/iceborder/HayotPlus.git
 cd HayotPlus
 uv run --project backend --locked python backend/demo.py
 ```
