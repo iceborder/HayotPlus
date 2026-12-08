@@ -1,0 +1,339 @@
+/* Визуальный срез: маркер свежести на /air и якорная навигация справочных страниц.
+   Отдельный CSS (style.css не меняется — см. docs/CHANGELOG.md). Все значения через токены MASTER. */
+
+/* 1. Заметный текстовый маркер свежести — те же категории, без новых порогов. */
+.air-freshness {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  min-height: 48px;
+  padding: var(--s1) var(--s2);
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  font-weight: 650;
+  color: var(--text);
+  max-inline-size: 100%;
+}
+.air-freshness::before { content: ''; flex: none; inline-size: .6rem; block-size: .6rem; border-radius: 50%; background: var(--muted); }
+.air-freshness.fresh { color: var(--text); }
+.air-freshness.fresh::before { background: var(--aqi-good); }
+/* Оценки 1–3 ч (aging и stale с 90 мин по AC-07) — жёлтые; после 3 ч — отдельный оранжевый чип. */
+.air-freshness.aging { border-color: var(--aqi-moderate); }
+.air-freshness.aging::before { background: var(--aqi-moderate); }
+.air-freshness.stale { border-color: var(--aqi-moderate); color: var(--text); }
+.air-freshness.stale::before { background: var(--aqi-moderate); }
+.air-freshness.expired { border-color: var(--aqi-sensitive); color: var(--aqi-sensitive); }
+.air-freshness.expired::before { background: var(--aqi-sensitive); }
+.air-freshness.freshnessUnknown, .air-freshness.unavailable, .air-freshness.loading { color: var(--muted); }
+
+/* 1а. Air Stage 1: возраст оценки, скрытый показатель, справочные строки, список модели.
+   Все значения через токены MASTER; фиксированных высот для текста нет. */
+.air-data { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
+.air-data .reading { white-space: normal; }
+.air-reference, .air-who { color: var(--muted); }
+.air-reference-missing { font-style: italic; }
+.air-reading-label { margin: 0; font-weight: 650; color: var(--text); overflow-wrap: anywhere; }
+.air-update-status { display: flex; align-items: center; gap: var(--s1); margin-block: 0; }
+.air-update-status:empty { margin-block-start: calc(-1 * var(--s2)); }
+.air-spinner {
+  flex: none;
+  inline-size: 1em;
+  block-size: 1em;
+  border: 2px solid var(--line);
+  border-block-start-color: var(--accent);
+  border-radius: 50%;
+  animation: air-spinner .7s linear infinite;
+}
+#refresh-air[aria-disabled='true'] { cursor: default; color: var(--muted); }
+
+/* 1в. Air Stage 2 — hero маршрута /air: 5/12 + 7/12, равные по высоте колонки.
+   Слева — районы, профили, нейтральные карточки и CTA; справа — карточка этапа 1.
+   Все значения через токены MASTER; фиксированных высот текста нет. */
+.air-hero {
+  display: grid;
+  gap: var(--s3);
+  padding-block: var(--s3);
+  margin-block-end: var(--s3);
+  align-items: stretch;
+}
+/* Stage 6: hero в одну колонку до 1200px включительно (и всегда при 150/200%);
+   две колонки — только выше 1200px. Карточка первая в DOM, справа через placement,
+   поэтому порядок чтения и клавиатуры совпадает с визуальным в одной колонке. */
+@media (min-width: 1201px) {
+  html:not([data-text-size="200"]):not([data-text-size="150"]) .air-hero { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  html:not([data-text-size="200"]):not([data-text-size="150"]) .air-hero-intro { grid-column: 1; grid-row: 1; }
+  html:not([data-text-size="200"]):not([data-text-size="150"]) .air-hero-card { grid-column: 2; grid-row: 1; }
+}
+.air-hero-left, .air-hero-right { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); align-content: start; min-inline-size: 0; max-inline-size: 100%; overflow-wrap: anywhere; }
+.air-hero h1, .air-hero h2, .air-hero h3 { margin: 0; }
+@media (max-width: 600px) { .air-hero h1 { font-size: 1.65rem; } }
+.air-hero-wide { margin: 0; color: var(--muted); }
+.air-marker { margin: 0; }
+
+/* Районы, профили и нейтральные карточки. */
+.air-hero-district { display: grid; gap: var(--s1); }
+.air-hero-district select { min-height: 48px; padding: var(--s1) var(--s2); }
+.air-profiles { display: flex; flex-wrap: wrap; gap: var(--s1); min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.air-profiles legend { padding: 0; margin-block-end: var(--s1); color: var(--muted); }
+.air-profiles legend, .air-profile-chip, .air-actions > button { max-inline-size: 100%; overflow-wrap: anywhere; }
+.air-profile-chip {
+  min-height: 48px; padding: var(--s1) var(--s2);
+  border: 1px solid var(--line); border-radius: 999px;
+  background: none; color: var(--text); font: inherit; cursor: pointer;
+}
+.air-profile-chip[aria-pressed='true'] { border-color: var(--gold); color: var(--gold); }
+.air-advice-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s1); margin: 0; padding: 0; list-style: none; }
+@media (max-width: 600px) { .air-advice-cards { grid-template-columns: minmax(0, 1fr); } }
+.air-advice-card { display: grid; gap: var(--s1); padding: var(--s2); border: 1px solid var(--line); border-radius: var(--control-radius); }
+.air-advice-card p { margin: 0; color: var(--muted); }
+.air-advice-card strong { overflow-wrap: anywhere; }
+.air-advice-icon { color: var(--gold); }
+
+/* CTA района, врача и методики: цель 56 px; на узких экранах — во всю ширину. */
+.air-hero-ctas { display: flex; flex-wrap: wrap; gap: var(--s1); }
+.air-cta { min-height: 56px; }
+@media (max-width: 600px) {
+  .air-hero-ctas .air-cta, .air-cta-panel .air-cta { inline-size: 100%; justify-content: center; }
+}
+
+/* Цветная AQI-шкала: сегменты по токенам категорий, маркер текущей оценки и отметки. */
+.air-band { display: grid; gap: var(--s1); }
+.air-band-strip { position: relative; display: flex; block-size: 14px; border-radius: 7px; overflow: visible; }
+.air-band-seg { block-size: 100%; }
+.air-band-seg:first-child { border-radius: 7px 0 0 7px; }
+.air-band-seg:last-child { border-radius: 0 7px 7px 0; }
+.air-band-marker {
+  position: absolute; block-size: 20px; inset-block-start: -3px; inline-size: 3px;
+  background: var(--text); transform: translateX(-50%); border-radius: 2px;
+}
+.air-band-ticks { position: relative; block-size: 1.4rem; }
+.air-band-ticks span {
+  position: absolute; inset-block-start: 0; transform: translateX(-50%);
+  color: var(--muted); font-size: .8rem; white-space: nowrap;
+}
+.air-band-ticks span:first-child { transform: none; }
+
+/* AQI-чип и сравнение со вчера. Контраст: цветная пилюля всегда с текстом категории
+   рядом (текст + значок/число), фон — var(--surface), толщина рамки 2px. */
+.air-aqi-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1); margin: 0; }
+.air-aqi-chip {
+  display: inline-grid; place-items: center; min-inline-size: 3rem; min-height: 48px;
+  padding: var(--s1); border: 2px solid var(--line); border-radius: var(--control-radius);
+  background: var(--surface);
+  font-family: var(--sans); font-weight: 700;
+}
+
+/* Sparkline: 72 px, бордер 4 px, текущая точка и разрывы. */
+.air-spark {
+  display: flex; align-items: flex-end; gap: 2px;
+  block-size: 72px; inline-size: 100%; padding: 2px;
+  border: 4px solid var(--line); border-radius: var(--control-radius);
+}
+.air-spark-slot { flex: 1; min-inline-size: 0; background: var(--gold); border-radius: 2px 2px 0 0; }
+.air-spark-slot[data-gap='true'] { background: var(--line); }
+.air-spark-slot[data-current='true'] { background: var(--text); }
+
+/* Нижний ряд: время и источник выше, refresh, Share и ссылка PM2.5 с диалогом. */
+.air-actions { display: flex; flex-wrap: wrap; gap: var(--s1); align-items: center; }
+.air-pm-link { background: none; border: 0; cursor: pointer; color: var(--gold); padding-inline: 0; }
+.air-share-status { margin: 0; color: var(--muted); }
+.air-dialog {
+  border: 1px solid var(--line); border-radius: var(--control-radius);
+  padding: var(--s3); max-inline-size: min(32rem, 92vw); background: var(--surface); color: var(--text);
+}
+.air-dialog::backdrop { background: rgb(0 0 0 / .55); }
+.air-dialog h2 { margin-block-start: 0; }
+.air-dialog p { overflow-wrap: anywhere; }
+
+/* 1б. Загрузочный skeleton; при уменьшенном движении анимация отключается. */
+.air-skeleton { display: grid; gap: var(--s1); }
+.air-skeleton-line {
+  display: block;
+  block-size: 1rem;
+  border-radius: var(--control-radius);
+  background: linear-gradient(90deg, var(--surface), var(--line), var(--surface));
+  background-size: 200% 100%;
+  animation: air-skeleton 1.4s ease infinite;
+}
+.air-skeleton-reading { block-size: 2.4rem; inline-size: 40%; }
+.air-skeleton-wide { inline-size: 100%; }
+.air-skeleton-narrow { inline-size: 60%; }
+@keyframes air-skeleton { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes air-spinner { to { transform: rotate(1turn); } }
+
+/* Stage 6: появление секций (fade + 12px, 400ms) и «рост» полос.
+   Всё добавленное движение отключается при prefers-reduced-motion. */
+@keyframes air-reveal { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes air-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes air-appear { from { opacity: 0; } to { opacity: 1; } }
+.air-stage3, .air-stage4, .air-stage5 { animation: air-reveal 400ms ease-out both; }
+.air-spark-slot { transform-origin: 50% 100%; animation: air-grow 400ms ease-out both; }
+.air-band-marker, .air-pollutant-dot { animation: air-appear 400ms ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .air-skeleton-line, .air-spinner { animation: none; }
+  .air-stage3, .air-stage4, .air-stage5, .air-spark-slot,
+  .air-band-marker, .air-pollutant-dot { animation: none; transform: none; }
+}
+
+/* Единый видимый фокус на /air: 2px рамка со смещением 3px. */
+.air-hero :focus-visible, .air-stage3 :focus-visible, .air-stage4 :focus-visible,
+.air-stage5 :focus-visible, .air-dialog :focus-visible, .air-dev-preview:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+/* 2. Air Stage 3: плитки, график по часам, прогноз 5 дней. Токены MASTER. */
+.air-stage3 { display: grid; gap: var(--s2); padding-block: var(--s3); margin-block-start: var(--s2); border-block-start: 1px solid var(--line); }
+.air-stage3 h2 { margin: 0; }
+.air-pollutants { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s1); margin: 0; padding: 0; list-style: none; }
+@media (max-width: 900px) { .air-pollutants { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .air-pollutants { grid-template-columns: minmax(0, 1fr); } }
+.air-pollutant { display: grid; gap: var(--s1); padding: var(--s2); border: 1px solid var(--line); border-radius: var(--control-radius); min-inline-size: 0; }
+.air-pollutant[data-neutral='true'] { border-style: dashed; }
+.air-pollutant-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s1); }
+.air-pollutant-head strong { overflow-wrap: anywhere; }
+.air-pollutant-meaning, .air-pollutant-value, .air-pollutant-meta, .air-pollutant-source { margin: 0; overflow-wrap: anywhere; }
+.air-pollutant-meaning, .air-pollutant-source { color: var(--muted); font-size: .9rem; }
+.air-pollutant-dot { display: inline-block; inline-size: .6rem; block-size: .6rem; border-radius: 50%; }
+.air-pollutant-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1); }
+.air-pollutant-scale { position: relative; display: flex; block-size: 10px; }
+.air-pollutant-scale > span:first-child { border-radius: 5px 0 0 5px; }
+.air-pollutant-scale > span:nth-last-child(2) { border-radius: 0 5px 5px 0; }
+.air-pollutant-scale-neutral { background: var(--line); border-radius: 5px; }
+/* Elderly mode: при 150/200% крупные сетки складываются в одну колонку. */
+@media (min-width: 601px) {
+  html[data-text-size="200"] .air-pollutants, html[data-text-size="150"] .air-pollutants { grid-template-columns: minmax(0, 1fr); }
+  html[data-text-size="200"] .air-cta-panel, html[data-text-size="150"] .air-cta-panel { grid-template-columns: minmax(0, 1fr); }
+  html[data-text-size="200"] .air-advice-columns, html[data-text-size="150"] .air-advice-columns { grid-template-columns: minmax(0, 1fr); }
+  html[data-text-size="200"] .air-forecast, html[data-text-size="150"] .air-forecast { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(10rem, 1fr); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: var(--s1); }
+  html[data-text-size="200"] .air-forecast-tile, html[data-text-size="150"] .air-forecast-tile { scroll-snap-align: start; }
+}
+.air-hint summary {
+  display: grid; place-items: center; inline-size: 48px; min-height: 48px;
+  border: 1px solid var(--line); border-radius: 50%; cursor: pointer; color: var(--gold); font-weight: 700;
+}
+.air-hint p { margin: var(--s1) 0 0; color: var(--muted); font-size: .9rem; }
+
+.air-tabs { display: flex; flex-wrap: wrap; gap: var(--s1); }
+.air-tab { min-height: 48px; padding: var(--s1) var(--s2); border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--text); font: inherit; cursor: pointer; }
+.air-tab[aria-pressed='true'] { border-color: var(--gold); color: var(--gold); font-weight: 700; }
+.air-chart { display: grid; gap: var(--s1); }
+.air-chart-svg { inline-size: 100%; block-size: auto; }
+.air-chart-point { cursor: pointer; }
+.air-chart-point:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.air-chart-active { margin: 0; color: var(--muted); min-height: 1.5em; }
+.air-ventilation { margin: 0; }
+
+.air-forecast { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s1); margin: 0; padding: 0; list-style: none; }
+@media (max-width: 600px) {
+  .air-forecast { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(9rem, 1fr); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: var(--s1); }
+  .air-forecast-tile { scroll-snap-align: start; }
+}
+.air-forecast-tile { display: grid; gap: var(--s1); padding: var(--s2); border: 1px solid var(--line); border-radius: var(--control-radius); min-inline-size: 0; }
+.air-forecast-tile[data-today='true'] { border-color: var(--gold); border-width: 2px; }
+.air-forecast-tile time { font-weight: 700; overflow-wrap: anywhere; }
+.air-forecast-date, .air-forecast-cat { color: var(--muted); overflow-wrap: anywhere; }
+.air-forecast-value { font-weight: 650; overflow-wrap: anywhere; }
+.air-forecast-missing { color: var(--muted); overflow-wrap: anywhere; }
+.forecast-badge[data-badge='worst'] { color: var(--aqi-sensitive); }
+
+/* 3. Air Stage 4: рейтинг районов и «Что делать сейчас». */
+.air-districts { display: grid; gap: var(--s1); margin: 0; padding: 0; list-style: none; counter-reset: air-rank; }
+.air-districts li { counter-increment: air-rank; }
+.air-district-row {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s1) var(--s2);
+  align-items: center; inline-size: 100%; min-height: 48px;
+  padding: var(--s1) var(--s2); border: 1px solid var(--line); border-radius: var(--control-radius);
+  background: none; color: var(--text); font: inherit; text-align: start; cursor: pointer;
+}
+.air-district-row[aria-pressed='true'] { border-color: var(--gold); }
+.air-district-row::before { content: counter(air-rank); color: var(--muted); font-weight: 700; }
+.air-district-name { font-weight: 700; overflow-wrap: anywhere; }
+.air-district-value { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.air-district-bar { grid-column: 1 / -1; }
+.air-district-cat { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1); overflow-wrap: anywhere; }
+.air-district-meta, .air-district-state { grid-column: 1 / -1; color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
+.air-district-gaps { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+.air-advice-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s1); }
+@media (max-width: 600px) { .air-advice-columns { grid-template-columns: minmax(0, 1fr); } }
+.air-advice-column { display: grid; gap: var(--s1); padding: var(--s2); border: 1px solid var(--line); border-radius: var(--control-radius); }
+.air-advice-column h3 { margin: 0; }
+.air-advice-column p { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+.air-advice-column[data-kind='can'] h3 { color: var(--aqi-good); }
+.air-advice-column[data-kind='avoid'] h3 { color: var(--aqi-sensitive); }
+.air-disclaimer { margin: 0; color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
+
+/* 4. Air Stage 5: FAQ, «Источники и методика» и полноширинная CTA-панель. */
+.air-stage5 { display: grid; gap: var(--s2); padding-block: var(--s3); margin-block-start: var(--s2); border-block-start: 1px solid var(--line); }
+.air-stage5 h2 { margin: 0; }
+.air-faq-item { border: 1px solid var(--line); border-radius: var(--control-radius); }
+.air-faq-item summary {
+  display: flex; align-items: center; min-height: 48px; padding: var(--s1) var(--s2);
+  cursor: pointer; font-weight: 650; overflow-wrap: anywhere;
+}
+.air-faq-item p { margin: 0; padding: 0 var(--s2) var(--s2); color: var(--muted); overflow-wrap: anywhere; }
+.air-methods { display: grid; gap: var(--s1); margin: 0; padding: 0; list-style: none; }
+.air-methods li { overflow-wrap: anywhere; }
+.nowrap { white-space: nowrap; }
+.air-cta-panel {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2);
+  margin-block: var(--s3); padding: var(--s3);
+  border: 2px solid var(--gold); border-radius: var(--control-radius);
+}
+@media (max-width: 600px) { .air-cta-panel { grid-template-columns: minmax(0, 1fr); } }
+.air-cta-panel[data-highlight='true'] { border-width: 4px; }
+.air-cta-panel h2 { margin: 0 0 var(--s1); overflow-wrap: anywhere; }
+.air-cta-panel p { margin: 0 0 var(--s2); color: var(--muted); overflow-wrap: anywhere; }
+.air-cta-block { display: grid; gap: var(--s1); align-content: start; justify-items: start; min-inline-size: 0; }
+
+/* Stage 6: явно помеченный синтетический предпросмотр (только Vite dev, ?pm25=…).
+   Отдельный блок с пунктирной рамкой, вне фактических данных, советов и Share. */
+.air-dev-preview {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1);
+  margin: 0; padding: var(--s1) var(--s2);
+  border: 1px dashed var(--gold); border-radius: var(--control-radius);
+  color: var(--muted); font-size: .9rem; overflow-wrap: anywhere;
+}
+
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 2. Якорная навигация: wrap-safe ссылки с целью ≥48px и видимым фокусом. */
+.guide-index { display: grid; gap: 0; padding-inline-start: 0; margin-block: var(--s1); }
+.guide-index a {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: var(--s1) 0;
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: .25em;
+  overflow-wrap: anywhere;
+}
+.guide-index a:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
+
+/* 2а. Desktop: отдельная колонка оглавления, темы справа; мобильная остаётся одной колонкой.
+   При крупном тексте (150/200%) вторая колонка слишком узка до ~1200px — остаёмся в одной колонке. */
+@media (min-width: 701px) {
+  html:not([data-text-size="200"]):not([data-text-size="150"]) .guide { grid-template-columns: minmax(13rem, 18rem) minmax(0, 1fr); column-gap: var(--s4); }
+  html:not([data-text-size="200"]):not([data-text-size="150"]) .guide > h1 { grid-column: 1 / -1; }
+  html:not([data-text-size="200"]):not([data-text-size="150"]) .guide-index { grid-column: 1; align-content: start; }
+  html:not([data-text-size="200"]):not([data-text-size="150"]) .guide-topic { grid-column: 2; }
+  html:not([data-text-size="200"]):not([data-text-size="150"]) .guide > .text-link { grid-column: 2; }
+  html:not([data-text-size="200"]):not([data-text-size="150"]) .guide-preferences { grid-column: 1 / -1; }
+}
+@media (min-width: 1200px) {
+  html[data-text-size="200"] .guide, html[data-text-size="150"] .guide { grid-template-columns: minmax(13rem, 18rem) minmax(0, 1fr); column-gap: var(--s4); }
+  html[data-text-size="200"] .guide > h1, html[data-text-size="150"] .guide > h1 { grid-column: 1 / -1; }
+  html[data-text-size="200"] .guide-index, html[data-text-size="150"] .guide-index { grid-column: 1; align-content: start; }
+  html[data-text-size="200"] .guide-topic, html[data-text-size="150"] .guide-topic { grid-column: 2; }
+  html[data-text-size="200"] .guide > .text-link, html[data-text-size="150"] .guide > .text-link { grid-column: 2; }
+  html[data-text-size="200"] .guide-preferences, html[data-text-size="150"] .guide-preferences { grid-column: 1 / -1; }
+}

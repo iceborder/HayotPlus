@@ -1,0 +1,53 @@
+/* Визуальный пакет 3: порядок карточек главной, пример текста, карточки записи/врачей, ошибка предупреждений.
+   Отдельный CSS (style.css не меняется — см. docs/CHANGELOG.md). Значения через токены MASTER. */
+
+/* Пример текста на /account/accessibility: усиленный контраст и отделение от настроек. */
+.guide-preview {
+  background: var(--deep);
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  padding: var(--s2);
+  margin-block-start: var(--s3);
+  color: var(--text);
+}
+.guide-preview p { color: var(--text); }
+
+/* Карточки врачей и записей: ясная иерархия даты/статуса/действия. */
+.booking-item { border-block-end: 1px solid var(--line); padding-block: var(--s2); }
+.booking-item:last-child { border-block-end: none; }
+.visit-date { font-weight: 750; font-variant-numeric: tabular-nums; }
+.visit-state {
+  display: inline-block;
+  padding: 2px var(--s2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: .875rem;
+  color: var(--muted);
+}
+.visit-state-confirmed { border-color: var(--gold); color: var(--gold); }
+.visit-actions { margin-block-start: var(--s1); }
+.visit-hold { color: var(--muted); }
+.visit-offer { color: var(--muted); }
+.booking-empty { color: var(--muted); border: 1px dashed var(--line); border-radius: var(--control-radius); padding: var(--s2); }
+
+/* Выделенная ошибка предупреждений (текст прежний, «Повторить» — рядом). */
+.alerts-error { color: var(--gold); font-weight: 650; }
+
+/* Финальные фиксы переполнения на 320px/200%: min-inline-size и перенос внутри контейнера,
+   без overflow:hidden для содержимого, без уменьшения текста и без изменения логики SOS. */
+.hero-content, .hero-story, .home-overview, .overview-grid > section, .overview-personal a,
+.overview-personal strong, .overview-personal span { min-inline-size: 0; max-inline-size: 100%; }
+.home-overview, .overview-personal a, .overview-personal strong, .overview-personal span { overflow-wrap: anywhere; }
+.emergency > div { min-inline-size: 0; max-inline-size: 100%; }
+.emergency h1, #sos-start, #sos-cancel, #sos-dial { max-inline-size: 100%; overflow-wrap: anywhere; }
+/* .quick-links: явная колонка без неявного 14rem-минимума (при 200% давал переполнение главной) */
+.quick-links { grid-template-columns: repeat(auto-fit, minmax(min(100%, 224px), 1fr)); }
+.quick-links a, .quick-links a strong, .quick-links a span { min-inline-size: 0; max-inline-size: 100%; overflow-wrap: anywhere; }
+.button { white-space: normal; overflow-wrap: anywhere; text-align: center; }
+#booking-title { min-inline-size: 0; max-inline-size: 100%; overflow-wrap: anywhere; }
+.booking-filters { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--s1); }
+.booking-filters label, .booking-filters select, .booking-filters button { min-inline-size: 0; max-inline-size: 100%; }
+.booking-filters select { inline-size: 100%; }
+@media (min-width: 701px) {
+  .booking-filters { grid-template-columns: max-content minmax(0, 1fr) max-content; align-items: center; }
+}

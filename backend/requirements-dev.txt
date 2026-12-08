@@ -1,0 +1,5 @@
+# HayotPlus backend — зависимости разработчика (проверки схемы OpenAPI).
+# Устанавливать вместе с backend/requirements.txt:
+#   pip install -r backend/requirements.txt -r backend/requirements-dev.txt
+
+openapi-spec-validator==0.9.0

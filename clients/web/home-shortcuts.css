@@ -1,0 +1,105 @@
+/* HayotPlus — Stage 6: home shortcuts (nav under hero).
+   Tokens only per MASTER.md; no fixed heights on text; 200% text safe;
+   motion only on fine pointer and when the user allows motion. */
+
+.home-shortcuts.wrap {
+  margin-block-start: var(--space-48); /* 48px after the hero */
+}
+
+.home-shortcut-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+}
+
+.home-shortcut {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  align-items: start;
+  gap: var(--s2);
+  min-block-size: 48px;
+  min-inline-size: 0;
+  padding: var(--s2) var(--s3);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  color: var(--text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.home-shortcut-copy {
+  min-inline-size: 0;
+  display: grid;
+  gap: var(--s1);
+}
+
+.home-shortcut-copy strong {
+  font: 700 1.0625rem/1.35 var(--sans);
+  letter-spacing: -.01em;
+  color: var(--text);
+}
+
+.home-shortcut-copy span,
+.home-shortcut-copy p {
+  margin: 0;
+  color: var(--text-muted);
+  font: 400 .9375rem/1.45 var(--body-sans);
+}
+
+.home-shortcut-icon {
+  color: var(--accent);
+  inline-size: 1.25em;
+  block-size: 1.25em;
+}
+
+.home-shortcut-arrow {
+  grid-column: 2;
+  justify-self: start;
+  display: inline-flex;
+  gap: var(--s1);
+  align-items: center;
+  color: var(--accent);
+  font-size: .875rem;
+}
+.home-shortcut-arrow svg {
+  flex: none;
+  inline-size: 1em;
+  block-size: 1em;
+}
+
+.home-shortcut:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home-shortcut {
+    transition: border-color var(--press-time) var(--ease-out),
+                transform var(--press-time) var(--ease-out);
+  }
+
+  .home-shortcut:hover {
+    border-color: var(--gold);
+    transform: translateY(-4px);
+  }
+}
+
+@media (max-width: 600px) {
+  .home-shortcut-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-shortcut {
+    transition: none;
+  }
+
+  .home-shortcut:hover {
+    transform: none;
+  }
+}
