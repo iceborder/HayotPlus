@@ -1,0 +1,21 @@
+[Unit]
+Description=HayotPlus API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=hayotplus
+Group=hayotplus
+WorkingDirectory=/srv/hayotplus-api/current/backend
+EnvironmentFile=/etc/hayotplus/api.env
+Environment=DJANGO_SETTINGS_MODULE=hayotplus.settings_production
+ExecStartPre=/srv/hayotplus-api/current/backend/.venv/bin/python -m django check --deploy --fail-level WARNING
+ExecStart=/srv/hayotplus-api/current/backend/.venv/bin/python -m uvicorn hayotplus.asgi:application --host 127.0.0.1 --port 8041 --workers 2 --no-proxy-headers --no-access-log
+Restart=on-failure
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

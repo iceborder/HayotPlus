@@ -6,11 +6,10 @@
 // advice, no invented rules (AI-G, F-6.2). The existing «Что такое PM2.5?» dialog in
 // the hero card keeps its own accessible open/Esc/focus-return behavior.
 // The notification block does not request browser permission and does not imitate a
-// subscription: it links to the working settings of the existing /account?tab=alerts
+// subscription: it links to the working settings of the existing /alerts
 // tab (approved messages, quiet hours, daily limit). The Sensitive+ highlight fires
 // only on the actual non-expired category of the hero's current geography.
 import React, { useState } from 'react';
-import { pageHref } from './routes.js';
 
 const airStage5Copy = {
   ru: {
@@ -57,13 +56,9 @@ const airStage5Copy = {
       sourcesPage: 'Страница «Источники воздуха» с пояснением происхождения данных',
     },
     cta: {
-      doctorTitle: 'Тяжело дышать? Поговорите с врачом',
-      doctorBody: 'Врач из проверенного каталога поможет разобраться с симптомами.',
-      doctorButton: 'Найти врача',
-      notifyTitle: 'Получайте уведомления, когда воздух ухудшается',
-      notifyBody: 'Уведомления приходят только из утверждённых сообщений оператора, с тихими часами и лимитом в сутки.',
-      notifyButton: 'Настроить оповещения',
-      notifyHint: 'Управление — в кабинете, раздел «Предупреждения»: утверждённые сообщения, тихие часы, лимит в сутки.',
+      notifyTitle: 'Официальные предупреждения',
+      notifyBody: 'Откройте действующие и архивные сообщения в сессии пациента.',
+      notifyButton: 'Открыть предупреждения',
     },
   },
   'uz-Latn': {
@@ -89,13 +84,9 @@ const airStage5Copy = {
       sourcesPage: 'Ma’lumot kelib chiqishi tushuntirilgan «Havo manbalari» sahifasi',
     },
     cta: {
-      doctorTitle: 'Nafas olishingiz qiyinlashyaptimi? Shifokor bilan gaplashib ko‘ring',
-      doctorBody: 'Tekshirilgan katalogdagi shifokor belgilarni tushunishga yordam beradi.',
-      doctorButton: 'Shifokor topish',
-      notifyTitle: 'Havo yomonlashganda xabar oling',
-      notifyBody: 'Xabarlar faqat operatorning tasdiqlangan xabarlaridan, tinch soatlar va kunlik chegarasi bilan keladi.',
-      notifyButton: 'Ogoxlantirishlarni sozlash',
-      notifyHint: 'Boshqaruv — kabinetda, «Ogoxlantirishlar” bo‘limida: tasdiqlangan xabarlar, sokin soatlar, kunlik chegarasi.',
+      notifyTitle: 'Rasmiy ogohlantirishlar',
+      notifyBody: 'Bemor seansida amaldagi va arxivdagi xabarlarni oching.',
+      notifyButton: 'Ogohlantirishlarni ochish',
     },
   },
   'uz-Cyrl': {
@@ -121,13 +112,9 @@ const airStage5Copy = {
       sourcesPage: 'Маълумот келиб чиқиши тушунтирилган «Ҳаво манбалари» саҳифаси',
     },
     cta: {
-      doctorTitle: 'Нафас олиш қийинлашдими? Шифокор билан гаплашиб кўринг',
-      doctorBody: 'Текширилган каталогдаги шифокор белгиларни тушунишга ёрдам беради.',
-      doctorButton: 'Шифокор топиш',
-      notifyTitle: 'Ҳаво ёмонлашганда хабар олинг',
-      notifyBody: 'Хабарлар фақат операторнинг тасдиқланган хабарларидан, тинч соатлар ва кунлик чегараси билан келади.',
-      notifyButton: 'Билдиришномаларни созлаш',
-      notifyHint: 'Бошқарув — кабинетда, «Огоҳлантиришлар» бўлимида: тасдиқланган хабарлар, тинч соатлар, кунлик чегараси.',
+      notifyTitle: 'Расмий огоҳлантиришлар',
+      notifyBody: 'Бемор сеансида амалдаги ва архивдаги хабарларни очинг.',
+      notifyButton: 'Огоҳлантиришларни очиш',
     },
   },
   en: {
@@ -153,13 +140,9 @@ const airStage5Copy = {
       sourcesPage: 'The «Air sources» page explaining where the data comes from',
     },
     cta: {
-      doctorTitle: 'Breathing hard? Talk to a doctor',
-      doctorBody: 'A doctor from the verified catalog can help you understand the symptoms.',
-      doctorButton: 'Find a doctor',
-      notifyTitle: 'Get notified when the air gets worse',
-      notifyBody: 'Notifications come only from operator-approved messages, with quiet hours and a daily limit.',
-      notifyButton: 'Set up notifications',
-      notifyHint: 'Managed in the account, «Warnings» section: approved messages, quiet hours, daily limit.',
+      notifyTitle: 'Official warnings',
+      notifyBody: 'See active and archived messages in a patient session.',
+      notifyButton: 'Open warnings',
     },
   },
 };
@@ -211,22 +194,16 @@ const NOTIFY_CATEGORIES = ['sensitive', 'unhealthy', 'very-unhealthy', 'hazardou
 
 function CtaPanel({ t, highlightCategory }) {
   // No browser permission prompt and no subscription imitation here: the button is
-  // a plain link to the working notification settings of the existing
-  // /account?tab=alerts tab. The Sensitive+ highlight reacts to the actual,
+  // a plain link to the existing warning feed on the
+  // /alerts tab. The Sensitive+ highlight reacts to the actual,
   // non-expired category of the hero's current geography (district or city).
   const highlight = Boolean(highlightCategory && NOTIFY_CATEGORIES.includes(highlightCategory));
   return (
-    <section className="air-cta-panel" aria-label={t.cta.doctorTitle} data-highlight={highlight ? 'true' : undefined}>
-      <div className="air-cta-block">
-        <h2>{t.cta.doctorTitle}</h2>
-        <p>{t.cta.doctorBody}</p>
-        <a className="button primary air-cta" href={pageHref('/doctors')}>{t.cta.doctorButton}</a>
-      </div>
+    <section className="air-cta-panel" aria-label={t.cta.notifyTitle} data-highlight={highlight ? 'true' : undefined}>
       <div className="air-cta-block">
         <h2>{t.cta.notifyTitle}</h2>
         <p>{t.cta.notifyBody}</p>
-        <a className="button primary air-cta" href={pageHref('/alerts')}>{t.cta.notifyButton}</a>
-        <p className="air-share-status">{t.cta.notifyHint}</p>
+        <a className="button primary air-cta" href="/alerts">{t.cta.notifyButton}</a>
       </div>
     </section>
   );

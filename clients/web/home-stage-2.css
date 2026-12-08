@@ -17,7 +17,19 @@ html[data-high-contrast="true"] {
   --line: var(--border);
 }
 
-.header nav { column-gap: var(--s3); }
+.header.wrap { width: min(100% - 2 * clamp(var(--s2), 4vw, var(--s4)), 86rem); }
+.header {
+  column-gap: var(--s2);
+  padding-block: var(--s3);
+}
+.header nav { gap: var(--s1) clamp(var(--s1), 1vw, var(--s2)); }
+.header nav a {
+  min-block-size: var(--header-control);
+  padding-inline: clamp(var(--s1), 1.5vw, var(--s3));
+  border-radius: var(--control-radius);
+}
+.header nav a[aria-current] { background: var(--surface); text-underline-offset: .3em; }
+.header nav a:hover { background: var(--bg-elevated-2); }
 .header .brand span { color: var(--accent); }
 .header :focus-visible, .hero :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .header nav .header-sos {
@@ -25,7 +37,7 @@ html[data-high-contrast="true"] {
   align-items: center;
   gap: var(--s1);
   min-inline-size: var(--header-control);
-  padding: var(--s1) var(--s2);
+  padding: var(--s1) clamp(var(--s2), 2vw, var(--s3));
   border: 1px solid var(--danger);
   border-radius: var(--chip-radius);
   color: var(--danger);
@@ -51,10 +63,13 @@ html[data-high-contrast="true"] {
   }
 }
 
-.header .preferences { position: relative; }
+.header .preferences {
+  position: relative;
+  gap: clamp(var(--s1), 1vw, var(--s2));
+}
 .header .preferences > select {
   min-inline-size: var(--header-control);
-  padding-inline: var(--s1);
+  padding-inline: var(--s2);
   border-color: var(--line);
 }
 .accessibility-trigger {

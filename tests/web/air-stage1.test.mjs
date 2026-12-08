@@ -4,9 +4,22 @@ import {
   airHistory, compareToWho, getCategory, getFreshness, loadAirStage1,
   WHO_PM25_ANNUAL, WHO_PM25_DAILY, pm25ToAqi,
 } from '../../clients/web/air-stage1.js';
+import { pollutantAssessment } from '../../clients/web/air-pollutants.js';
 
 const minute = 60_000;
 const now = Date.parse('2026-12-04T12:00:00Z');
+
+test('AQI overview and pollutant card agree at a fractional mean and reject duplicate hours', () => {
+  const hour = 3_600_000;
+  const times = Array.from({ length: 24 }, (_, i) => new Date(now - (24 - i) * hour + 5 * hour).toISOString().slice(0, 16));
+  const hourly = { time: times, pm2_5: Array.from({ length: 24 }, (_, i) => i % 2 ? 35.6 : 35.4) };
+  assert.deepEqual(airHistory(hourly, now).aqi, { index: 101, category: 'sensitive' });
+  assert.equal(pollutantAssessment('pm2_5', hourly, now).category, 'sensitive');
+  hourly.time.push(times[12]);
+  hourly.pm2_5.push(35.5);
+  assert.equal(airHistory(hourly, now).aqi, null);
+  assert.equal(pollutantAssessment('pm2_5', hourly, now).category, null);
+});
 
 // Six EPA PM2.5 category boundaries, each from both sides.
 test('PM2.5 AQI hits every EPA category boundary', () => {

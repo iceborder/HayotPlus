@@ -8,7 +8,7 @@ from unittest.mock import patch
 from django.contrib.auth.models import User
 from django.core.management import call_command
 from django.db import connection, connections
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, override_settings
 from rest_framework.test import APIClient, APITestCase
 
 from appointments.models import Appointment, Clinic, Doctor, Slot
@@ -35,6 +35,7 @@ def create_visits(patient, starts, count=1):
     return visits
 
 
+@override_settings(ROOT_URLCONF="appointments.test_urls")
 class ReminderDeliveryTests(APITestCase):
     def setUp(self):
         self.patient = User.objects.create_user(username="reminder-delivery-patient")
@@ -123,6 +124,7 @@ class ReminderDeliveryTests(APITestCase):
 
 
 @skipUnless(connection.vendor == "postgresql", "Requires PostgreSQL row locks.")
+@override_settings(ROOT_URLCONF="appointments.test_urls")
 class ParallelReminderDeliveryTests(SimpleTestCase):
     databases = {"default"}
 

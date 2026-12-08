@@ -201,15 +201,13 @@
 .overview-context p, .overview-chart .overview-chart-empty { margin: 0; }
 .overview-context a, .overview-meta a { text-underline-offset: .16em; }
 .overview-details { margin-block-start: var(--s1); }
-.overview-details summary,
-.account-text-settings summary {
+.overview-details summary {
   color: var(--gold);
   cursor: pointer;
   min-height: 48px;
   align-content: center;
   overflow-wrap: anywhere;
 }
-.account-text-settings summary { margin-block: var(--s1) 0; }
 .overview-meta { color: var(--text-muted); font-size: var(--small-text); align-self: end; }
 .overview-provider { white-space: nowrap; }
 .overview-panel-state { grid-row: 2 / -1; }

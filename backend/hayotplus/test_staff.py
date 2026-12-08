@@ -11,6 +11,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from access.models import StaffTotpState
 
 
+@override_settings(ROOT_URLCONF="appointments.test_urls")
 class StaffLoginTests(APITestCase):
     def setUp(self):
         self.username = "synthetic-catalog-staff"

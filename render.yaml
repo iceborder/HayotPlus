@@ -1,0 +1,45 @@
+services:
+  - type: web
+    name: hayotplus-presentation-web
+    runtime: static
+    rootDir: clients/web
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      - key: VITE_HAYOTPLUS_STATIC_DEMO
+        value: '1'
+    headers:
+      - path: /sos-worker.js
+        name: Cache-Control
+        value: no-cache
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+  - type: web
+    name: hayotplus-presentation-api
+    runtime: python
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    buildCommand: uv sync --locked --no-dev
+    startCommand: uv run --locked --no-dev python -m django migrate --noinput && uv run --locked --no-dev uvicorn hayotplus.asgi:application --host 0.0.0.0 --port "$PORT" --no-proxy-headers --no-access-log
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: '3.13.5'
+      - key: UV_VERSION
+        value: '0.13.6'
+      - key: DJANGO_SETTINGS_MODULE
+        value: hayotplus.settings_presentation
+      - key: HAYOTPLUS_SECRET_KEY
+        generateValue: true
+      - key: HAYOTPLUS_PRESENTATION_DATABASE_URL
+        fromDatabase:
+          name: hayotplus-presentation-db
+          property: connectionString
+databases:
+  - name: hayotplus-presentation-db
+    plan: free
+    region: frankfurt
+    ipAllowList: []

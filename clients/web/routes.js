@@ -1,20 +1,14 @@
-export const guideRoutes = ['/air/sources', '/account/accessibility', '/help'];
-export const routes = ['/', '/air', '/alerts', '/doctors', '/appointments', '/account', '/sos', ...guideRoutes];
-const tabs = { '/alerts': 'alerts', '/doctors': 'doctors', '/appointments': 'appointments' };
+export const guideRoutes = ['/air/sources', '/accessibility', '/help'];
+export const routes = ['/', '/air', '/alerts', '/today', '/sos', ...guideRoutes];
 
 export function cleanPath(path) {
   return path.replace(/\/+$/, '') || '/';
 }
 
-export function pageHref(page) {
-  return tabs[page] ? '/account?tab=' + tabs[page] : page;
-}
-
 export function pageFromUrl(url) {
   const path = cleanPath(url.pathname);
-  if (path === '/account') {
-    const tab = new URLSearchParams(url.search).get('tab');
-    return Object.keys(tabs).find(key => tabs[key] === tab) || path;
-  }
+  if (path === '/account/accessibility') return '/accessibility';
+  if (path === '/account' && new URLSearchParams(url.search).get('tab') === 'alerts') return '/alerts';
+  if (['/account', '/doctors', '/appointments'].includes(path)) return '/today';
   return path;
 }

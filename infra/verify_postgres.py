@@ -16,6 +16,7 @@ import time
 
 BACKEND = Path(__file__).resolve().parents[1] / "backend"
 RECOVERY_TARGET = "hayotplus_recovery_probe"
+UNSAFE_RESTORE_PATH = "%\"'!&|<>$\x60\n\r"
 
 
 def find_bin(explicit):
@@ -119,7 +120,7 @@ def recovery_drill(pg_ctl, postgres, directory, env):
     port = local_port()
     restored_env = dict(env, PGPORT=str(port))
     archive_path = str(archive) if os.name == "nt" else archive.as_posix()
-    if any(char in archive_path for char in "%\"'!&|<>$\x60\n\r"):
+    if any(char in archive_path for char in UNSAFE_RESTORE_PATH):
         raise RuntimeError("The temporary directory contains characters unsafe for the restore command.")
     if os.name == "nt":
         restore_command = f'copy /b /y "{archive_path}\\%f" "%p" > NUL'
@@ -131,7 +132,13 @@ def recovery_drill(pg_ctl, postgres, directory, env):
         config.write(f"restore_command = '{escaped_command}'\n")
         config.write(f"recovery_target_name = '{RECOVERY_TARGET}'\nrecovery_target_action = 'promote'\n")
     (restored / "recovery.signal").touch()
-    run(pg_ctl, "-D", restored, "-l", directory / "recovery.log", "-w", "-t", "45", "start", env=restored_env)
+    recovery_log = directory / "recovery.log"
+    try:
+        run(pg_ctl, "-D", restored, "-l", recovery_log, "-w", "-t", "45", "start", env=restored_env)
+    except subprocess.CalledProcessError:
+        if recovery_log.is_file():
+            print(recovery_log.read_text(encoding="utf-8", errors="replace"), file=sys.stderr)
+        raise
     connect["port"] = port
     deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
@@ -154,7 +161,7 @@ def recovery_drill(pg_ctl, postgres, directory, env):
     }), flush=True)
 
 
-def verify(binary_directory, *, recovery=False):
+def verify(binary_directory, *, recovery=False, split_services=False):
     initdb, pg_ctl, postgres = find_bin(binary_directory)
     # Ignore libpq service, password and cluster settings inherited from the shell.
     env = {k: v for k, v in os.environ.items()
@@ -167,7 +174,14 @@ def verify(binary_directory, *, recovery=False):
         PGUSER="hayotplus_verifier", PGPASSWORD=password, PGCLIENTENCODING="UTF8",
         DJANGO_SETTINGS_MODULE="hayotplus.settings", PYTHONIOENCODING="utf-8",
     )
-    directory = Path(tempfile.mkdtemp(prefix="hayotplus-pg-check-")).resolve()
+    temporary_root = Path(tempfile.gettempdir()).resolve()
+    if recovery and any(char in str(temporary_root) for char in UNSAFE_RESTORE_PATH):
+        temporary_root = (BACKEND.parent / ".local" / "pg-recovery-work").resolve()
+        if any(char in str(temporary_root) for char in UNSAFE_RESTORE_PATH):
+            raise RuntimeError("Set a temporary directory with a shell-safe path for the recovery drill.")
+        temporary_root.mkdir(parents=True, exist_ok=True)
+        env.update(TMP=str(temporary_root), TEMP=str(temporary_root), TMPDIR=str(temporary_root))
+    directory = Path(tempfile.mkdtemp(prefix="hayotplus-pg-check-", dir=temporary_root)).resolve()
     data = directory / "data"
     server_log = directory / "postgres.log"
     try:
@@ -197,6 +211,13 @@ def verify(binary_directory, *, recovery=False):
         run(*manage, "check", "--database", "default", env=env)
         if recovery:
             recovery_drill(pg_ctl, postgres, directory, env)
+        elif split_services:
+            from check_split_services import check
+
+            web_port, api_port = local_port(), local_port()
+            while web_port == api_port:
+                api_port = local_port()
+            check(env, web_port, api_port)
         else:
             run(*manage, "test", ".", "health.postgres_replay_check", "--noinput", env=env)
     finally:
@@ -204,7 +225,7 @@ def verify(binary_directory, *, recovery=False):
             stop_cluster(pg_ctl, directory / "restored", env)
         finally:
             stop_cluster(pg_ctl, data, env)
-        if directory.parent != Path(tempfile.gettempdir()).resolve() or not directory.name.startswith("hayotplus-pg-check-"):
+        if directory.parent != temporary_root or not directory.name.startswith("hayotplus-pg-check-"):
             raise RuntimeError(f"Refusing to remove an unexpected directory: {directory}")
         shutil.rmtree(directory)
 
@@ -213,5 +234,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pg-bin", type=Path, help="PostgreSQL server bin directory")
     parser.add_argument("--recovery", action="store_true", help="Run the isolated backup and point-in-time recovery drill")
+    parser.add_argument("--split-services", action="store_true", help="Check the built web and ASGI as separate processes")
     options = parser.parse_args()
-    verify(options.pg_bin, recovery=options.recovery)
+    if options.recovery and options.split_services:
+        parser.error("Run the recovery drill and split services check separately.")
+    verify(options.pg_bin, recovery=options.recovery, split_services=options.split_services)

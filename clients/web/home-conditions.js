@@ -28,15 +28,22 @@ export function pm25ToAqi(pm25) {
 
 function hourlyWindow(hourly, metric, start) {
   const valuesByHour = new Map();
+  const duplicates = new Set();
+  const seen = new Set();
   const times = Array.isArray(hourly?.time) ? hourly.time : [];
   times.forEach((time, index) => {
     const timestamp = tashkentModelTime(time);
     const value = hourly[metric]?.[index];
-    if (timestamp >= start && timestamp < start + windowHours * hourMs && Number.isFinite(value)) {
-      valuesByHour.set(timestamp, value);
+    if (timestamp >= start && timestamp < start + windowHours * hourMs) {
+      if (seen.has(timestamp)) duplicates.add(timestamp);
+      seen.add(timestamp);
+      if (Number.isFinite(value)) valuesByHour.set(timestamp, value);
     }
   });
-  return Array.from({ length: windowHours }, (_, index) => valuesByHour.get(start + index * hourMs) ?? null);
+  return Array.from({ length: windowHours }, (_, index) => {
+    const timestamp = start + index * hourMs;
+    return duplicates.has(timestamp) ? null : valuesByHour.get(timestamp) ?? null;
+  });
 }
 
 export function airHistory(hourly, modelTime) {
@@ -48,6 +55,11 @@ export function airHistory(hourly, modelTime) {
   // Avoid summation noise at an exact EPA breakpoint. Open-Meteo PM values have one decimal.
   const aqi = average === null ? null : pm25ToAqi(Number(average.toFixed(8)));
   return { values, average, aqi };
+}
+
+export function missingAirHours(values, modelTime) {
+  const start = Math.floor(modelTime / hourMs) * hourMs - windowHours * hourMs;
+  return values.flatMap((value, index) => value === null ? [start + index * hourMs] : []);
 }
 
 export function temperatureForecast(hourly, now) {
@@ -66,6 +78,36 @@ export function outfitBand(temperature) {
   if (temperature < 10) return 'cool';
   if (temperature < 20) return 'mild';
   return temperature <= 30 ? 'warm' : 'hot';
+}
+
+export function displayedTemperature(value) {
+  if (!Number.isFinite(value)) return null;
+  const hundredths = Number(value.toFixed(2));
+  return hundredths === 0 ? 0 : hundredths;
+}
+
+export function precipitationForecast(hourly, now, day) {
+  if (!Array.isArray(hourly?.time) || hourly.time.length === 0) return { peak: null, intervals: [] };
+  const lastEnd = tashkentModelTime(day + 'T00:00') + 24 * hourMs;
+  const firstEnd = Math.floor(now / hourMs) * hourMs + hourMs;
+  const points = new Map();
+  for (const [index, localTime] of hourly.time.entries()) {
+    const end = tashkentModelTime(localTime);
+    if (end >= firstEnd && end <= lastEnd) points.set(end, points.has(end) ? undefined : index);
+  }
+  const intervals = [];
+  let peak = null;
+  let complete = true;
+  // Each probability describes the hour ending at the model timestamp.
+  for (let end = firstEnd; end <= lastEnd; end += hourMs) {
+    const index = points.get(end);
+    const raw = hourly.precipitation_probability?.[index];
+    const value = Number.isFinite(raw) && raw >= 0 && raw <= 100 ? raw : null;
+    if (intervals.length < 3) intervals.push({ start: end - hourMs, end, value });
+    if (value === null) complete = false;
+    else if (!peak || value > peak.value) peak = { value, end, kind: weatherKind(hourly.weather_code?.[index]) };
+  }
+  return { peak: complete ? peak : null, intervals };
 }
 
 export function weatherKind(code) {

@@ -1,6 +1,6 @@
 import { createServer, request } from 'node:http';
 import { createReadStream, existsSync } from 'node:fs';
-import { cleanPath, routes } from './routes.js';
+import { cleanPath, pageFromUrl, routes } from './routes.js';
 
 const port = Number(process.env.HAYOTPLUS_WEB_PORT || 8091);
 const backend = new URL(process.env.HAYOTPLUS_API_ORIGIN || 'http://127.0.0.1:8041');
@@ -17,7 +17,13 @@ const contentTypes = new Map([
 ]);
 
 createServer((incoming, outgoing) => {
-  const path = new URL(incoming.url, 'http://localhost').pathname;
+  const url = new URL(incoming.url, 'http://localhost');
+  const path = url.pathname;
+  const page = pageFromUrl(url);
+  if (page !== cleanPath(path) && ['GET', 'HEAD'].includes(incoming.method)) {
+    outgoing.writeHead(302, { Location: page }).end();
+    return;
+  }
   if (path === '/session-bootstrap' || path.startsWith('/api/v1/')) {
     const target = new URL(backend);
     target.pathname = path === '/session-bootstrap' ? '/' : path;
@@ -42,6 +48,7 @@ createServer((incoming, outgoing) => {
   const shell = isRoute || (!builtAsset && !/\.[a-z0-9]+$/i.test(path));
   const asset = shell
     ? ['index.html', 'text/html; charset=utf-8']
+    : path === '/sos-worker.js' ? ['sos-worker.js', 'text/javascript; charset=utf-8']
     : builtAsset && [path.slice(1), contentTypes.get(builtAsset[1])];
   if (!asset || !['GET', 'HEAD'].includes(incoming.method)) {
     outgoing.writeHead(404).end();
