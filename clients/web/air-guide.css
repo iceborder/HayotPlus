@@ -30,9 +30,13 @@
    Все значения через токены MASTER; фиксированных высот для текста нет. */
 .air-data { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
 .air-data .reading { white-space: normal; }
-.air-reference, .air-who { color: var(--muted); }
+.air-reference { margin: 0; color: var(--muted); }
 .air-reference-missing { font-style: italic; }
 .air-reading-label { margin: 0; font-weight: 650; color: var(--text); overflow-wrap: anywhere; }
+.air-reading, .air-daily-summary { display: grid; gap: var(--s1); min-inline-size: 0; }
+.air-daily-summary { border-block-start: 1px solid var(--line); padding-block-start: var(--s2); }
+.air-reading > p, .air-daily-summary > p { margin: 0; }
+.air-daily-summary strong { color: var(--text); }
 .air-update-status { display: flex; align-items: center; gap: var(--s1); margin-block: 0; }
 .air-update-status:empty { margin-block-start: calc(-1 * var(--s2)); }
 .air-spinner {
