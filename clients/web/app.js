@@ -1,6 +1,7 @@
 import { createUpdates, labels } from './updates.js';
 import { pageFromUrl } from './routes.js';
 import { districts } from './districts.js';
+import { sessionApi as api, staticDemo } from './session-api.js';
 
 const keys = 'demo sosTitle sosStart cancel dial countdown cancelled sosIntro'.split(' ');
 const translations = {
@@ -17,7 +18,6 @@ export function bootApp() {
   function storePreference(key, value) {
     try { localStorage.setItem(key, value); } catch { /* The setting still applies to this page. */ }
   }
-  const staticDemo = import.meta.env.VITE_HAYOTPLUS_STATIC_DEMO === '1';
   let locale = readPreference('hayot-locale');
   if (!Object.hasOwn(translations, locale)) locale = 'ru';
   let words;
@@ -36,21 +36,6 @@ export function bootApp() {
     updates.render();
     el('training-status').textContent = labels(locale)[trainingMessage] || '';
     document.dispatchEvent(new CustomEvent('hayot:locale', { detail: locale }));
-  }
-
-  async function api(path, method = 'GET', body, headers = {}) {
-    if (staticDemo && path.startsWith('/api/')) throw new Error('static-demo');
-    if (method !== 'GET') {
-      const csrf = document.cookie.split('; ').find(cookie => cookie.startsWith('csrftoken='));
-      if (csrf) headers['X-CSRFToken'] = csrf.slice('csrftoken='.length);
-      headers['Content-Type'] = 'application/json';
-    }
-    const response = await fetch(path, {
-      method, headers, credentials: 'same-origin', cache: 'no-store',
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    if (!response.ok) throw new Error(String(response.status));
-    return response.status === 204 ? null : response.json();
   }
 
   function updatePage(path = pageFromUrl(location)) {
@@ -139,20 +124,31 @@ export function bootApp() {
   setHighContrast(readPreference('hayot-high-contrast') === 'true');
   updatePage();
 
-  async function restoreAlertsSession() {
-    if (staticDemo) return;
+  let sessionRevision = 0;
+  async function applySession(session) {
+    const revision = ++sessionRevision;
+    const alertsAccess = Boolean(session?.offline_account);
+    const signedIn = Boolean(session?.authenticated ?? session?.offline_account);
+    document.dispatchEvent(new CustomEvent('hayot:account-session', { detail: signedIn }));
+    document.dispatchEvent(new CustomEvent('hayot:session', { detail: alertsAccess }));
+    updates.setActive(alertsAccess);
+    if (!alertsAccess) return;
     try {
-      const session = await api('/session-bootstrap');
-      if (!session.offline_account) return;
-      document.dispatchEvent(new CustomEvent('hayot:session', { detail: true }));
-      updates.setActive(true);
       const places = await api('/api/v1/profile/places/');
-      updates.setPlaces(places);
+      if (revision === sessionRevision) updates.setPlaces(places);
     } catch {
       // Public pages remain available independently of the personal warnings service.
     }
   }
 
+  async function restoreAlertsSession() {
+    if (staticDemo) return;
+    const revision = sessionRevision;
+    const session = await api('/session-bootstrap').catch(() => null);
+    if (revision === sessionRevision) applySession(session);
+  }
+
+  document.addEventListener('hayot:auth-changed', () => restoreAlertsSession());
   let sessionRestored = false;
   function restoreOutsideSos(path) {
     if (path === '/sos' || sessionRestored) return;

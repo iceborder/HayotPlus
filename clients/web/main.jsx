@@ -8,7 +8,9 @@ import { Header } from './home-hero.jsx';
 import { Footer } from './site-footer.jsx';
 import { GuidePage } from './guide-pages.jsx';
 import { NotFound } from './not-found.jsx';
-import { guideRoutes, pageFromUrl, routes } from './routes.js';
+import { AuthPage } from './auth-page.jsx';
+import { authRoutes, guideRoutes, pageFromUrl, routes } from './routes.js';
+import { staticDemo } from './session-api.js';
 import '@fontsource-variable/manrope';
 import '@fontsource-variable/inter';
 import './style.css';
@@ -70,16 +72,18 @@ function App() {
   const [locale, setLocale] = useState('ru');
   const [textSize, setTextSize] = useState('100');
   const [highContrast, setHighContrast] = useState(false);
-  const [signedIn, setSignedIn] = useState(false);
+  const [signedIn, setSignedIn] = useState(null);
+  const [alertsAccess, setAlertsAccess] = useState(false);
   const main = useRef(null);
   const first = useRef(true);
   const known = routes.includes(page);
+  const auth = authRoutes.includes(page);
   // Decorative journal background: home and Today keep their AGY photos, /sos gets
   // a quiet far backdrop without motion, everything else a darkened photo with a
   // single 900 ms zoom. Remounted per route for the view-transition fold.
   const journalImage = page === '/air' ? 'journal-air'
     : page === '/alerts' ? 'journal-alerts'
-    : ['/', '/today'].includes(page) ? null
+    : auth || ['/', '/today'].includes(page) ? null
     : 'journal-guide';
 
   useEffect(() => {
@@ -95,16 +99,12 @@ function App() {
       if (url.origin !== location.origin || (url.hash && !weatherAnchor) || !routes.includes(next)) return;
       event.preventDefault();
       const href = next + url.hash;
-      if (href === location.pathname + location.search + location.hash) {
-        if (weatherAnchor) focusRouteAnchor();
-        return;
-      }
       // Original path is captured before pushState: after it, location already
       // points at the next URL and cannot be used for the from-SOS check.
       const fromPath = pageFromUrl(location);
       const samePage = next === fromPath;
       transition?.skipTransition();
-      history.pushState(null, '', href);
+      if (href !== location.pathname + location.search + location.hash) history.pushState(null, '', href);
       const apply = () => {
         if (href !== location.pathname + location.search + location.hash) return;
         if (samePage) {
@@ -165,7 +165,7 @@ function App() {
     if (page === '/') { document.title = 'HayotPlus'; return; }
     const heading = main.current.querySelector(':scope > div:not([hidden]) h1');
     if (heading?.textContent) document.title = `${heading.textContent} · HayotPlus`;
-  }, [page, locale, known]);
+  }, [page, locale, known, signedIn]);
 
   // Stage 6: keep <html lang> in sync with the active locale for screen readers.
   useEffect(() => {
@@ -176,10 +176,12 @@ function App() {
     const changeLanguage = event => setLocale(event.detail);
     const changeTextSize = event => setTextSize(event.detail);
     const changeContrast = event => setHighContrast(event.detail);
-    const changeSession = event => setSignedIn(event.detail);
+    const changeAccount = event => setSignedIn(event.detail);
+    const changeSession = event => setAlertsAccess(event.detail);
     document.addEventListener('hayot:locale', changeLanguage);
     document.addEventListener('hayot:text-size', changeTextSize);
     document.addEventListener('hayot:high-contrast', changeContrast);
+    document.addEventListener('hayot:account-session', changeAccount);
     document.addEventListener('hayot:session', changeSession);
     try {
       bootApp();
@@ -191,13 +193,14 @@ function App() {
       document.removeEventListener('hayot:locale', changeLanguage);
       document.removeEventListener('hayot:text-size', changeTextSize);
       document.removeEventListener('hayot:high-contrast', changeContrast);
+      document.removeEventListener('hayot:account-session', changeAccount);
       document.removeEventListener('hayot:session', changeSession);
     };
   }, []);
 
   return (
     <>
-      <Header page={page === '/air/sources' ? '/air' : page} exactPage={page} locale={locale} textSize={textSize} highContrast={highContrast} onPreference={setPreference} />
+      <Header page={page === '/air/sources' ? '/air' : auth ? '/login' : page} exactPage={page} locale={locale} textSize={textSize} highContrast={highContrast} onPreference={setPreference} signedIn={signedIn} />
       {journalImage && (
         <div className="journal-bg" aria-hidden="true" key={page} data-image={journalImage} data-motion={page === '/sos' ? 'none' : 'zoom'}>
           <div className="journal-photo" />
@@ -205,13 +208,14 @@ function App() {
         </div>
       )}
       <p id="boot-error" role="alert" className="wrap" hidden>{bootErrors[locale] ?? bootErrors.ru}</p>
-      {import.meta.env.VITE_HAYOTPLUS_STATIC_DEMO === '1' && <p className="wrap site-demo-note" data-t="demo"></p>}
+      {staticDemo && <p className="wrap site-demo-note" data-t="demo"></p>}
       <main id="main" tabIndex={-1} ref={main}>
         <div className="route-home" hidden={page !== '/'}><Home locale={locale} active={page === '/'} /></div>
         <div className="route-page wrap content" hidden={page !== '/air'}><Air locale={locale} active={page === '/air'} /></div>
         {page === '/today' && <div className="route-page"><Today locale={locale} /></div>}
-        <div className="route-page wrap content" hidden={page !== '/alerts'}><Alerts locale={locale} signedIn={signedIn} /></div>
+        <div className="route-page wrap content" hidden={page !== '/alerts'}><Alerts locale={locale} signedIn={alertsAccess} /></div>
         <div className="route-page route-emergency wrap content" hidden={page !== '/sos'}><Emergency /></div>
+        {auth && <div className="route-page"><AuthPage key={page} page={page} locale={locale} signedIn={signedIn} highContrast={highContrast} /></div>}
         {guideRoutes.includes(page) && <div className="route-page wrap content"><GuidePage key={page} page={page} locale={locale} textSize={textSize} /></div>}
         {!known && <div className="route-page wrap content"><NotFound key={page} locale={locale} path={page} /></div>}
       </main>

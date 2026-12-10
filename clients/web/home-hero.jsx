@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { HeroTips } from './home-tips.jsx';
 import { districts } from './districts.js';
+import { authLabels } from './auth-copy.js';
+import { staticDemo } from './session-api.js';
 
 const copy = {
   ru: {
@@ -71,7 +73,7 @@ export function HayotBrand({ locale, current }) {
   return <a className="brand" href="/" aria-current={current}>{brand[0]}<span>{brand[1]}</span></a>;
 }
 
-export function Header({ page, exactPage, locale, textSize, highContrast, onPreference }) {
+export function Header({ page, exactPage, locale, textSize, highContrast, onPreference, signedIn }) {
   const t = navigationLabels(locale);
   const [open, setOpen] = useState(false);
   const menu = useRef(null);
@@ -92,8 +94,12 @@ export function Header({ page, exactPage, locale, textSize, highContrast, onPref
         <HayotBrand locale={locale} current={current('/')} />
         <nav aria-label={t.nav}>
           <a href="/air" aria-current={current('/air')}>{t.air}</a>
-          <a href="/#overview-weather">{t.weather}</a>
+          <a href="/">{t.weather}</a>
           <a href="/today" aria-current={current('/today')}>{t.today}</a>
+          {!staticDemo && <a className="header-login" href="/login" aria-current={current('/login')}>{signedIn ? authLabels(locale).account : authLabels(locale).login}</a>}
+          {staticDemo && import.meta.env.VITE_HAYOTPLUS_REGISTRATION_URL && (
+            <a className="header-login" href={import.meta.env.VITE_HAYOTPLUS_REGISTRATION_URL}>{authLabels(locale).register}</a>
+          )}
           <a className="header-sos" href="/sos" aria-current={current('/sos')}><Icon name="warning" />{t.sos}</a>
         </nav>
         <div className="preferences">

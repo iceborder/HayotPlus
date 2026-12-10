@@ -5,8 +5,15 @@ import secrets
 import subprocess
 import sys
 
+from hayotplus.project_env import initialize_env, load_project_env
+
 
 def main():
+    if sys.argv[1:] == ['--init-env']:
+        initialize_env()
+        print('Local .env is ready.')
+        return
+    load_project_env()
     env = os.environ.copy()
     env.setdefault("HAYOTPLUS_DB", "sqlite-demo")
     # A new launcher process starts a fresh session unless the caller supplies a key.

@@ -169,6 +169,176 @@ paths:
         '400': { $ref: '#/components/responses/Error400' }
         '403': { $ref: '#/components/responses/Error403' }
         '429': { $ref: '#/components/responses/Error429' }
+  /api/v1/auth/telegram/session/:
+    post:
+      operationId: openTelegramBrowserSession
+      summary: Verify Telegram Mini App launch data and open a browser session
+      description: The first verified Telegram identity creates an account. Signed launch data expires after five minutes and can be used once.
+      security: [{ CsrfCookie: [], CsrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [init_data]
+              properties:
+                init_data: { type: string, maxLength: 8192, writeOnly: true }
+      responses:
+        '200':
+          description: Sets the Django session cookie and rotates the CSRF cookie.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user_id, created]
+                properties:
+                  user_id: { type: integer }
+                  created: { type: boolean }
+        '400': { $ref: '#/components/responses/Error400' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { description: Active browser session or launch data already used. }
+        '503': { description: Telegram authentication is unavailable. }
+  /session-bootstrap:
+    get:
+      operationId: webSessionBootstrap
+      summary: Obtain a CSRF cookie and restore the browser session from the web origin
+      description: The local web proxy forwards this route to GET /. The HTTPS presentation reports authenticated directly.
+      security: []
+      responses:
+        '200':
+          description: No-store session metadata and csrftoken cookie.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  authenticated: { type: boolean }
+                  synthetic: { type: boolean }
+                  cabinet_session: { type: string }
+                  offline_account: { type: string }
+  /api/v1/auth/web-registration/:
+    get:
+      operationId: getWebRegistration
+      summary: Return the registration stage belonging to this browser
+      security: [{ Session: [] }, {}]
+      responses:
+        '200': { $ref: '#/components/responses/WebRegistrationState' }
+        '409': { $ref: '#/components/responses/WebAuthConflict' }
+        '503': { $ref: '#/components/responses/WebRegistrationUnavailable' }
+    post:
+      operationId: startWebRegistration
+      summary: Begin or replace browser registration via the separate Telegram bot
+      description: Reserves an attempt without creating an account. Sets a session cookie when needed for browser binding.
+      security: [{ CsrfCookie: [], CsrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [phone, locale]
+              properties:
+                phone: { $ref: '#/components/schemas/WebPhone' }
+                locale: { enum: [ru, uz-Latn, uz-Cyrl, en] }
+      responses:
+        '201': { $ref: '#/components/responses/WebRegistrationState' }
+        '400': { $ref: '#/components/responses/Error400' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { $ref: '#/components/responses/WebAuthConflict' }
+        '429': { $ref: '#/components/responses/WebAuthThrottled' }
+        '503': { $ref: '#/components/responses/WebRegistrationUnavailable' }
+  /api/v1/auth/web-registration/verify/:
+    post:
+      operationId: verifyWebRegistrationCode
+      summary: Consume the Telegram-delivered code and allow password creation
+      security: [{ Session: [], CsrfCookie: [], CsrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [request_id, code]
+              properties:
+                request_id: { type: string, format: uuid }
+                code: { type: string, pattern: '^[0-9]{6}$', writeOnly: true }
+      responses:
+        '200': { $ref: '#/components/responses/WebRegistrationState' }
+        '400': { $ref: '#/components/responses/Error400' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { $ref: '#/components/responses/WebAuthConflict' }
+        '429': { $ref: '#/components/responses/WebAuthThrottled' }
+        '503': { $ref: '#/components/responses/WebRegistrationUnavailable' }
+  /api/v1/auth/web-registration/complete/:
+    post:
+      operationId: completeWebRegistration
+      summary: Create the account and start a Django session
+      security: [{ Session: [], CsrfCookie: [], CsrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [request_id, password]
+              properties:
+                request_id: { type: string, format: uuid }
+                password: { type: string, minLength: 12, maxLength: 4096, writeOnly: true }
+      responses:
+        '201': { $ref: '#/components/responses/WebPatientSession' }
+        '400': { $ref: '#/components/responses/Error400' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { $ref: '#/components/responses/WebAuthConflict' }
+        '503': { $ref: '#/components/responses/WebRegistrationUnavailable' }
+  /api/v1/auth/web-registration/cancel/:
+    post:
+      operationId: cancelWebRegistration
+      summary: Revoke the browser registration and clear its contact and code
+      security: [{ Session: [], CsrfCookie: [], CsrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [request_id]
+              properties:
+                request_id: { type: string, format: uuid }
+      responses:
+        '200': { $ref: '#/components/responses/WebRegistrationState' }
+        '400': { $ref: '#/components/responses/Error400' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { $ref: '#/components/responses/WebAuthConflict' }
+        '503': { $ref: '#/components/responses/WebRegistrationUnavailable' }
+  /api/v1/auth/phone/session/:
+    post:
+      operationId: webPhonePasswordLogin
+      summary: Sign in with a web-registered phone number and password
+      description: Invalid credentials use the same response for unknown numbers and wrong passwords. Patient roles only.
+      security: [{ CsrfCookie: [], CsrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [phone, password]
+              properties:
+                phone: { $ref: '#/components/schemas/WebPhone' }
+                password: { type: string, minLength: 1, maxLength: 4096, writeOnly: true }
+      responses:
+        '200': { $ref: '#/components/responses/WebPatientSession' }
+        '400': { $ref: '#/components/responses/Error400' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { $ref: '#/components/responses/WebAuthConflict' }
+        '429': { $ref: '#/components/responses/WebAuthThrottled' }
   /api/v1/auth/token/revoke/:
     post:
       operationId: revokeRefreshToken
@@ -824,6 +994,45 @@ components:
     Locale: { name: locale, in: query, schema: { type: string, enum: [ru, uz-Latn, uz-Cyrl], default: ru } }
     District: { name: district, in: query, schema: { type: string, const: tashkent-demo, default: tashkent-demo } }
   responses:
+    WebRegistrationState:
+      description: Current server state for this browser. The Telegram link is present only during the contact and code steps.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [stage, bot, bot_online]
+            properties:
+              stage:
+                enum: [phone, contact, sending, code, delivery_failed, code_expired, password, complete, cancelled, locked, conflict, expired]
+              bot: { type: string }
+              bot_online: { type: boolean, description: Successful polling was observed within the last 90 seconds. }
+              request_id: { type: string, format: uuid }
+              expires_at: { type: string, format: date-time }
+              telegram_url: { type: string, format: uri }
+    WebPatientSession:
+      description: Opens a Django session and rotates sessionid and csrftoken.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [user_id]
+            properties:
+              user_id: { type: integer, minimum: 1 }
+    WebAuthConflict:
+      description: An authenticated session is already open, or the registration cannot advance from its current state.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    WebAuthThrottled:
+      description: An attempt limit was reached.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    WebRegistrationUnavailable:
+      description: The registration bot channel is disabled.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
     Symptom:
       description: Symptom stored for the current patient
       content:
@@ -910,6 +1119,11 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    WebPhone:
+      type: string
+      description: Uzbekistan number, normalized to 998 and nine digits.
+      minLength: 9
+      maxLength: 24
     BroadcastRating:
       type: object
       additionalProperties: false

@@ -1,11 +1,14 @@
 import { defineConfig } from 'vite';
 import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 
 function offlineSos() {
   return {
     name: 'offline-sos',
     generateBundle(_, bundle) {
-      const assets = Object.keys(bundle).filter(name => name.startsWith('assets/')).map(name => `/${name}`).sort();
+      const assets = Object.keys(bundle)
+        .filter(name => name.startsWith('assets/') && !name.endsWith('.mp4'))
+        .map(name => `/${name}`).sort();
       const source = `
 const CACHE = 'hayot-sos-__BUILD__';
 const ASSETS = ${JSON.stringify(assets)};
@@ -32,6 +35,7 @@ self.addEventListener('fetch', event => {
 }
 
 export default defineConfig({
+  envDir: fileURLToPath(new URL('../..', import.meta.url)),
   plugins: [offlineSos()],
   build: { assetsInlineLimit: 0 },
 });

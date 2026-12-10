@@ -9,7 +9,8 @@ from .settings import *  # noqa: F403
 
 
 ROOT_URLCONF = "hayotplus.presentation_urls"
-ALLOWED_HOSTS = [os.environ["RENDER_EXTERNAL_HOSTNAME"]]
+PRESENTATION_HOST = os.environ.get('HAYOTPLUS_PUBLIC_HOST') or os.environ.get('RENDER_EXTERNAL_HOSTNAME')
+ALLOWED_HOSTS = [PRESENTATION_HOST] if PRESENTATION_HOST else []
 MIDDLEWARE = ["django.middleware.security.SecurityMiddleware",
               "django.middleware.csrf.CsrfViewMiddleware",
               "django.middleware.clickjacking.XFrameOptionsMiddleware"]
