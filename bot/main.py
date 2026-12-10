@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """HayotPlus — демонстрационный Telegram-бот (только синтетические данные).
 
-Python stdlib + SQLite. Без внешних зависимостей.
+Python stdlib + SQLite. Чтение корневого .env доступно с python-dotenv из backend.
 
 Правила (AGENTS.md / ТЗ v3.0, F-7.2):
 - Данные только синтетические и явно помеченные; медицинские данные не обрабатываются.
@@ -10,12 +10,12 @@ Python stdlib + SQLite. Без внешних зависимостей.
 - /terms и явное согласие до выставления счёта; precheckout валидирует
   сумму, валюту, пользователя и payload; разблокировка идемпотентна и только
   после successful_payment; refunded_payment снимает доступ.
-- Токен читается только из переменной окружения HAYOTPLUS_BOT_TOKEN и никогда
-  не выводится и не логируется.
+- Токен читается из HAYOTPLUS_BOT_TOKEN и никогда не выводится и не логируется.
 
 Запуск:
     set HAYOTPLUS_BOT_TOKEN=<token тестового окружения Telegram>
     python bot/main.py
+    python bot/main.py --public-demo  # обычный Telegram, без платежей
 
 Офлайн self-test (без сети и токена):
     python bot/main.py --self-test
@@ -33,12 +33,28 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+from urllib.parse import urlsplit
 
 # --- Константы ---------------------------------------------------------------
 
 API_BASE = "https://api.telegram.org"  # переопределяется только для тестов
 BOT_DIR = Path(__file__).resolve().parent
 DB_PATH = BOT_DIR / "hayotplus_demo.sqlite3"
+PUBLIC_DEMO_DB_PATH = BOT_DIR / "hayotplus_public_demo.sqlite3"
+PUBLIC_DEMO_METHODS = {"getMe", "getUpdates", "sendMessage", "answerCallbackQuery"}
+MINI_APP_URL = "https://hayotplus-presentation-web-bof6.onrender.com/"
+MINI_APP_LABELS = {
+    "ru": "Открыть HayotPlus",
+    "uz": "HayotPlus’ni ochish",
+    "en": "Open HayotPlus",
+}
+PAYMENT_COMMANDS = {"/buy", "/terms", "/paysupport"}
+PAYMENT_CALLBACKS = {"consent", "buy_confirm", "menu:terms", "menu:buy", "menu:report"}
+PAYMENTS_DISABLED = {
+    "ru": "В этой версии оплата отключена. Доступные команды — в /help.",
+    "uz": "Bu versiyada to‘lov o‘chirilgan. Buyruqlar ro‘yxati — /help.",
+    "en": "Payments are disabled in this demo. See /help for available commands.",
+}
 
 TERMS_VERSION = "2026-12-06-demo-v1"
 PRICE_STARS = 19  # разовый счёт: 19 XTR (Telegram Stars)
@@ -137,7 +153,7 @@ LOCALES = {
             "Счёт выставлен: 19 XTR, только тестовое окружение Telegram. "
             "Демо-отчёт откроется после успешной оплаты."
         ),
-        "invoice_repeat": "Счёт уже выставлен и активен. Ожидается оплата.",
+        "invoice_repeat": "Предыдущий счёт требует проверки. Обратитесь в /paysupport.",
         "invoice_title": "HayotPlus: демо-отчёт",
         "invoice_desc": "7-дневный синтетический демо-отчёт (тестовая оплата)",
         "invoice_label": "Демо-отчёт",
@@ -152,7 +168,7 @@ LOCALES = {
         "paid_dup": "Демо-отчёт уже открыт по этому платежу. Повторного списания нет.",
         "refund": (
             "↩️ Оплата возвращена (тестовое окружение). Демо-отчёт закрыт. "
-            "Повторно открыть: /terms → /buy."
+            "Для проверки предыдущего счёта обратитесь в /paysupport."
         ),
         "paysupport": (
             "💬 Поддержка оплат (демо):\n"
@@ -239,7 +255,7 @@ LOCALES = {
             "Hisob qoldirildi: 19 XTR, faqat Telegram test muhiti. "
             "Demo hisobot to'lov muvaffaqiyatli bo'lgandan keyin ochiladi."
         ),
-        "invoice_repeat": "Hisob allaqachon qoldirilgan va faol. To'lov kutilmoqda.",
+        "invoice_repeat": "Oldingi hisob tekshirilishi kerak. /paysupport ga murojaat qiling.",
         "invoice_title": "HayotPlus: demo hisobot",
         "invoice_desc": "7 kunlik sintetik demo hisobot (test to'lovi)",
         "invoice_label": "Demo hisobot",
@@ -254,7 +270,7 @@ LOCALES = {
         "paid_dup": "Bu to'lov bo'yicha demo hisobot allaqachon ochilgan. Qayta yechish yo'q.",
         "refund": (
             "↩️ To'lov qaytarildi (test muhiti). Demo hisobot yopildi. "
-            "Qayta ochish: /terms → /buy."
+            "Oldingi hisobni tekshirish uchun /paysupport ga murojaat qiling."
         ),
         "paysupport": (
             "💬 To'lovlar yordami (demo):\n"
@@ -341,7 +357,7 @@ LOCALES = {
             "Invoice sent: 19 XTR, Telegram test environment only. "
             "The demo report opens after a successful payment."
         ),
-        "invoice_repeat": "An invoice is already open. Waiting for payment.",
+        "invoice_repeat": "The previous invoice needs review. Contact /paysupport.",
         "invoice_title": "HayotPlus: demo report",
         "invoice_desc": "7-day synthetic demo report (test payment)",
         "invoice_label": "Demo report",
@@ -356,7 +372,7 @@ LOCALES = {
         "paid_dup": "The demo report is already open for this payment. No double charge.",
         "refund": (
             "↩️ Payment refunded (test environment). Demo report closed. "
-            "Reopen via /terms → /buy."
+            "Contact /paysupport to review the previous invoice."
         ),
         "paysupport": (
             "💬 Payment support (demo):\n"
@@ -439,6 +455,9 @@ class Store:
     def __init__(self, path: Path = DB_PATH) -> None:
         self.conn = sqlite3.connect(str(path))
         self.conn.executescript(SCHEMA)
+        columns = {row[1] for row in self.conn.execute("PRAGMA table_info(users)")}
+        if "checkout_query_id" not in columns:
+            self.conn.execute("ALTER TABLE users ADD COLUMN checkout_query_id TEXT")
         self.conn.commit()
 
     def close(self) -> None:
@@ -484,15 +503,19 @@ class Store:
             ).fetchone()
             if row is None:
                 return False
-            if row[0] == payload:
-                return False  # такой счёт уже активен
+            if row[0] and not self.conn.execute(
+                "SELECT 1 FROM payments p JOIN refunds r ON r.charge_id=p.charge_id "
+                "WHERE p.tg_id=? AND p.payload=?", (tg_id, row[0])
+            ).fetchone():
+                return False  # неопределённый счёт нельзя заменить
             if row[1] or row[2]:
                 return False  # checkout уже идёт или доступ уже открыт — новый счёт запрещён
-            self.conn.execute(
-                "UPDATE users SET last_invoice_payload=? WHERE tg_id=? AND checkout_reserved=0 AND unlocked=0",
-                (payload, tg_id),
+            cur = self.conn.execute(
+                "UPDATE users SET last_invoice_payload=? WHERE tg_id=? AND checkout_reserved=0 AND unlocked=0 "
+                "AND last_invoice_payload IS ?",
+                (payload, tg_id, row[0]),
             )
-            return True
+            return cur.rowcount == 1
 
     def has_invoice(self, tg_id: int, payload: str) -> bool:
         row = self.conn.execute(
@@ -500,17 +523,23 @@ class Store:
         ).fetchone()
         return bool(row and row[0] == payload)
 
-    def reserve_checkout(self, tg_id: int, payload: str) -> bool:
+    def reserve_checkout(self, tg_id: int, payload: str, query_id: str) -> bool:
         """Атомарно резервирует один checkout на пользователя: только при сохранённом
         payload выданного счёта, действующем согласии, отсутствии доступа и свободном
         резерве. Второй checkout не разрешается."""
         with self.conn:
             cur = self.conn.execute(
-                "UPDATE users SET checkout_reserved=1 WHERE tg_id=? AND last_invoice_payload=? "
+                "UPDATE users SET checkout_reserved=1, checkout_query_id=? WHERE tg_id=? AND last_invoice_payload=? "
                 "AND checkout_reserved=0 AND consent_version=? AND unlocked=0",
-                (tg_id, payload, TERMS_VERSION),
+                (query_id, tg_id, payload, TERMS_VERSION),
             )
-            return cur.rowcount == 1
+            if cur.rowcount == 1:
+                return True
+            return self.conn.execute(
+                "SELECT 1 FROM users WHERE tg_id=? AND last_invoice_payload=? "
+                "AND checkout_reserved=1 AND checkout_query_id=? AND consent_version=? AND unlocked=0",
+                (tg_id, payload, query_id, TERMS_VERSION),
+            ).fetchone() is not None
 
     def clear_checkout(self, tg_id: int) -> None:
         with self.conn:
@@ -528,13 +557,18 @@ class Store:
                 "SELECT unlocked, unlocked_charge_id, last_invoice_payload FROM users WHERE tg_id=?",
                 (tg_id,),
             ).fetchone()
-            if not row or row[2] != payload:
-                return "unknown"  # платёж не соответствует ранее выданному счёту
             replay = self.conn.execute(
                 "SELECT 1 FROM refunds WHERE charge_id=? AND tg_id=?", (charge_id, tg_id)
             ).fetchone()
             if replay:
                 return "refund_replay"
+            if not row or row[2] != payload:
+                return "unknown"  # платёж не соответствует ранее выданному счёту
+            existing = self.conn.execute(
+                "SELECT tg_id, payload, amount, currency FROM payments WHERE charge_id=?", (charge_id,)
+            ).fetchone()
+            if existing and existing != (tg_id, payload, amount, currency):
+                return "invalid"
             self.conn.execute(
                 "INSERT OR IGNORE INTO payments (charge_id, tg_id, payload, amount, currency, created_at) "
                 "VALUES (?, ?, ?, ?, ?, ?)",
@@ -575,7 +609,8 @@ class Store:
             self.conn.execute("INSERT INTO refunds (charge_id, tg_id, refunded_at) VALUES (?, ?, ?)",
                               (charge_id, tg_id, int(time.time())))
             self.conn.execute(
-                "UPDATE users SET unlocked=0, unlocked_charge_id=NULL, checkout_reserved=0 "
+                "UPDATE users SET unlocked=0, unlocked_charge_id=NULL, checkout_reserved=0, "
+                "checkout_query_id=NULL "
                 "WHERE tg_id=? AND unlocked_charge_id=?", (tg_id, charge_id),
             )
             return True
@@ -583,20 +618,23 @@ class Store:
 
 # --- Telegram API ------------------------------------------------------------
 
-def bot_url(api_base: str, token: str, method: str) -> str:
-    """Строго тестовый эндпоинт Telegram: /bot<TOKEN>/test/<METHOD>."""
-    return "%s/bot%s/test/%s" % (api_base, token, method)
+def bot_url(api_base: str, token: str, method: str, *, public_demo: bool = False) -> str:
+    prefix = "" if public_demo else "test/"
+    return f"{api_base}/bot{token}/{prefix}{method}"
 
 
 class TelegramClient:
-    """Минимальный клиент Bot API. Только тестовый эндпоинт; токен никогда не логируется."""
+    """Минимальный клиент Bot API с ограниченным набором методов для публичного демо."""
 
-    def __init__(self, token: str, api_base: str = API_BASE) -> None:
+    def __init__(self, token: str, api_base: str = API_BASE, *, public_demo: bool = False) -> None:
         self.token = token
         self.api_base = api_base
+        self.public_demo = public_demo
 
     def call(self, method: str, **params):
-        url = bot_url(self.api_base, self.token, method)
+        if self.public_demo and method not in PUBLIC_DEMO_METHODS:
+            raise RuntimeError("This Bot API method is disabled in the public demo.")
+        url = bot_url(self.api_base, self.token, method, public_demo=self.public_demo)
         data = json.dumps(params).encode("utf-8")
         req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
         try:
@@ -605,8 +643,10 @@ class TelegramClient:
         except urllib.error.HTTPError as exc:
             # тело ошибки может содержать токен в url — не выводим его
             raise RuntimeError("Telegram API error: HTTP %s on %s" % (exc.code, method)) from exc
+        except (urllib.error.URLError, TimeoutError) as exc:
+            raise RuntimeError("Telegram API connection failed on %s" % method) from exc
         if not body.get("ok"):
-            raise RuntimeError("Telegram API error: %s on %s" % (body.get("description", "?"), method))
+            raise RuntimeError("Telegram API rejected %s" % method)
         return body.get("result")
 
     def send(self, chat_id: int, text: str, reply_markup: dict | None = None) -> None:
@@ -652,6 +692,11 @@ def language_keyboard() -> dict:
     ]]}
 
 
+def mini_app_row(locale: str) -> list[dict]:
+    url = os.environ.get("HAYOTPLUS_MINI_APP_URL", MINI_APP_URL).strip()
+    return [{"text": MINI_APP_LABELS[locale], "web_app": {"url": url}}]
+
+
 def consent_keyboard(locale: str) -> dict:
     return {"inline_keyboard": [[
         {"text": LOCALES[locale]["consent_yes"], "callback_data": "consent"},
@@ -685,24 +730,34 @@ def render_weather(locale: str) -> str:
 class DemoBot:
     """Логика бота, отделённая от транспорта — работает офлайн в self-test."""
 
-    def __init__(self, store: Store, client: TelegramClient | None = None) -> None:
+    def __init__(self, store: Store, client: TelegramClient | None = None, *, public_demo: bool = False) -> None:
         self.store = store
         self.client = client
+        self.public_demo = public_demo
+
+    def command_help(self, locale: str, section: str) -> str:
+        text = LOCALES[locale][section]
+        if self.public_demo:
+            text = "".join(line for line in text.splitlines(keepends=True)
+                           if line.partition(" ")[0] not in PAYMENT_COMMANDS)
+        return text + FREE_EMERGENCY[locale]
 
     def menu_keyboard(self, locale: str, tg_id: int) -> dict:
         """Постоянное inline-меню разделов. Платный раздел появляется после покупки."""
         loc = LOCALES[locale]
+        keyboard = [[{"text": loc["menu_air"], "callback_data": "menu:air"},
+                     {"text": loc["menu_weather"], "callback_data": "menu:weather"},
+                     {"text": loc["menu_help"], "callback_data": "menu:help"}]]
+        if self.public_demo:
+            keyboard.insert(0, mini_app_row(locale))
+            return {"inline_keyboard": keyboard}
         row = self.store.conn.execute(
             "SELECT unlocked FROM users WHERE tg_id=?", (tg_id,)).fetchone()
         unlocked = bool(row and row[0])
         paid_row = {"text": loc["menu_report"] if unlocked else loc["menu_buy"],
                     "callback_data": "menu:report" if unlocked else "menu:buy"}
-        return {"inline_keyboard": [
-            [{"text": loc["menu_air"], "callback_data": "menu:air"},
-             {"text": loc["menu_weather"], "callback_data": "menu:weather"},
-             {"text": loc["menu_help"], "callback_data": "menu:help"}],
-            [paid_row, {"text": loc["menu_terms"], "callback_data": "menu:terms"}],
-        ]}
+        keyboard.append([paid_row, {"text": loc["menu_terms"], "callback_data": "menu:terms"}])
+        return {"inline_keyboard": keyboard}
 
     def send(self, chat_id: int, text: str, reply_markup: dict | None = None) -> None:
         if self.client is not None:
@@ -740,12 +795,17 @@ class DemoBot:
             return  # обрабатываем только личные чаты
         chat_id = chat["id"]
         from_id = msg["from"]["id"]
-        text = (msg.get("text") or "").split("@")[0].strip().lower()
+        text = (msg.get("text") or "").strip().lower().partition(" ")[0].partition("@")[0]
         locale = self.store.ensure_user(from_id)
         loc = LOCALES[locale]
 
         if text == "/start":
-            self.send(chat_id, loc["start"] + FREE_EMERGENCY[locale], language_keyboard())
+            keyboard = language_keyboard()
+            if self.public_demo:
+                keyboard["inline_keyboard"].insert(0, mini_app_row(locale))
+            self.send(chat_id, self.command_help(locale, "start"), keyboard)
+            if self.client is not None and self.public_demo:
+                print("Ответ на /start отправлен.", flush=True)
         elif text == "/lang":
             self.send(chat_id, loc["choose"], language_keyboard())
         elif text == "/air":
@@ -753,7 +813,9 @@ class DemoBot:
         elif text == "/weather":
             self.send(chat_id, render_weather(locale))
         elif text == "/help":
-            self.send(chat_id, loc["help"] + FREE_EMERGENCY[locale])
+            self.send(chat_id, self.command_help(locale, "help"))
+        elif self.public_demo and text in PAYMENT_COMMANDS:
+            self.send(chat_id, PAYMENTS_DISABLED[locale])
         elif text == "/terms":
             self.send(chat_id, loc["terms"].format(version=TERMS_VERSION), consent_keyboard(locale))
         elif text == "/paysupport":
@@ -779,7 +841,9 @@ class DemoBot:
         data = query.get("data", "")
         locale = self.store.ensure_user(from_id)
         loc = LOCALES[locale]
-        if data.startswith("lang:"):
+        if self.public_demo and data in PAYMENT_CALLBACKS:
+            self.send(chat_id, PAYMENTS_DISABLED[locale])
+        elif data.startswith("lang:"):
             new_locale = data.split(":", 1)[1]
             if new_locale in LOCALES:
                 self.store.ensure_user(from_id, new_locale)
@@ -798,7 +862,7 @@ class DemoBot:
         elif data == "menu:weather":
             self.send(chat_id, render_weather(locale))
         elif data == "menu:help":
-            self.send(chat_id, loc["help"] + FREE_EMERGENCY[locale])
+            self.send(chat_id, self.command_help(locale, "help"))
         elif data == "menu:terms":
             self.send(chat_id, loc["terms"].format(version=TERMS_VERSION), consent_keyboard(locale))
         elif data == "menu:buy":
@@ -823,7 +887,7 @@ class DemoBot:
         ok = validate_precheckout(
             payload, from_id, query.get("currency", ""), int(query.get("total_amount", -1)),
         ) and self.store.has_consent(from_id) and self.store.has_invoice(from_id, payload) \
-            and self.store.reserve_checkout(from_id, payload)
+            and self.store.reserve_checkout(from_id, payload, query["id"])
         if ok:
             self.answer_precheckout(query["id"], True)
         else:
@@ -856,7 +920,6 @@ class DemoBot:
         elif status == "refund_replay":
             self.send(chat_id, LOCALES[locale]["refund_replay"])
         else:
-            self.store.clear_checkout(from_id)
             self.send(chat_id, LOCALES[locale]["payment_mismatch"])
 
     def handle_refunded_payment(self, msg: dict) -> None:
@@ -873,14 +936,17 @@ class DemoBot:
 
     def handle_update(self, update: dict) -> None:
         if "pre_checkout_query" in update:
-            self.handle_pre_checkout(update["pre_checkout_query"])
+            if not self.public_demo:
+                self.handle_pre_checkout(update["pre_checkout_query"])
             return
         if "message" in update:
             msg = update["message"]
             if "successful_payment" in msg:
-                self.handle_successful_payment(msg)
+                if not self.public_demo:
+                    self.handle_successful_payment(msg)
             elif "refunded_payment" in msg:
-                self.handle_refunded_payment(msg)
+                if not self.public_demo:
+                    self.handle_refunded_payment(msg)
             elif "text" in msg and "from" in msg:
                 self.handle_message(msg)
             return
@@ -893,20 +959,36 @@ class DemoBot:
 
 # --- Опрос -------------------------------------------------------------------
 
+def process_updates(bot: DemoBot, updates: list, offset: int) -> tuple[int, bool]:
+    for update in updates:
+        try:
+            bot.handle_update(update)
+        except Exception:  # Только метаданные, без payload и секретов.
+            print("update handling error: update_id=%s; retry pending" % update.get("update_id"), file=sys.stderr)
+            return offset, False
+        offset = update["update_id"] + 1
+    return offset, True
+
+
 def poll_loop(bot: DemoBot, client: TelegramClient) -> None:
     offset = 0
+    allowed_updates = ["message", "callback_query"]
+    if not bot.public_demo:
+        allowed_updates.append("pre_checkout_query")
+    last_error = None
     while True:
         try:
-            updates = client.call("getUpdates", timeout=30, offset=offset) or []
-        except RuntimeError:
+            updates = client.call("getUpdates", timeout=30, offset=offset, allowed_updates=allowed_updates) or []
+            last_error = None
+        except RuntimeError as exc:
+            if str(exc) != last_error:
+                last_error = str(exc)
+                print(last_error, file=sys.stderr, flush=True)
             time.sleep(3)  # сетевая ошибка — повтор без вывода токена
             continue
-        for update in updates:
-            offset = update["update_id"] + 1
-            try:
-                bot.handle_update(update)
-            except Exception as exc:  # noqa: BLE001 — одно обновление не роняет цикл
-                print("update handling error: %r" % (exc,), file=sys.stderr)
+        offset, success = process_updates(bot, updates, offset)
+        if not success:
+            time.sleep(3)
 
 
 # --- Офлайн self-test --------------------------------------------------------
@@ -914,8 +996,8 @@ def poll_loop(bot: DemoBot, client: TelegramClient) -> None:
 class CaptureBot(DemoBot):
     """Замена транспорта для self-test: собирает сообщения и клавиатуры в память."""
 
-    def __init__(self, store: Store) -> None:
-        super().__init__(store)
+    def __init__(self, store: Store, *, public_demo: bool = False) -> None:
+        super().__init__(store, public_demo=public_demo)
         self.sent: list[str] = []
         self.marks: list[dict | None] = []
         self.invoices: list[dict] = []
@@ -1008,6 +1090,10 @@ def run_self_test() -> int:
     bot.handle_pre_checkout({"id": "p1b", "from": {"id": 200}, "invoice_payload": ok_payload,
                              "currency": "XTR", "total_amount": PRICE_AMOUNT})
     check("precheckout valid ok", bot.precheckout_answers[-1][1] is True)
+    bot.handle_pre_checkout({"id": "p1b", "from": {"id": 200}, "invoice_payload": ok_payload,
+                             "currency": CURRENCY, "total_amount": PRICE_AMOUNT})
+    check("precheckout retry keeps original decision", bot.precheckout_answers[-1][1] is True)
+    check("existing invoice cannot be replaced", not store.set_invoice(200, build_invoice_payload(200, "aaaaaaaaaaaaaaaa")))
     bot.handle_pre_checkout({"id": "p2", "from": {"id": 999}, "invoice_payload": ok_payload,
                              "currency": "XTR", "total_amount": PRICE_AMOUNT})
     bot.handle_pre_checkout({"id": "p3", "from": {"id": 200}, "invoice_payload": ok_payload,
@@ -1027,7 +1113,7 @@ def run_self_test() -> int:
     # payload не перезаписывается, резерв не сбрасывается, первый платёж не теряется
     bot.sent.clear()
     bot.handle_callback({"from": {"id": 200}, "message": {"chat": private(200)}, "data": "buy_confirm", "id": "qb2"})
-    check("repeated confirm does not re-invoice", "уже выставлен" in bot.sent[-1]
+    check("repeated confirm does not re-invoice", "требует проверки" in bot.sent[-1]
           and len(bot.invoices) == 1
           and store.conn.execute("SELECT last_invoice_payload FROM users WHERE tg_id=200").fetchone()[0] == ok_payload)
     check("reservation survives repeated confirm",
@@ -1069,6 +1155,24 @@ def run_self_test() -> int:
           and store.conn.execute("SELECT unlocked FROM users WHERE tg_id=200").fetchone()[0] == 0)
     bot.handle_callback({"from": {"id": 200}, "message": {"chat": private(200)}, "data": "menu:report", "id": "mr2"})
     check("report paywalled after refund", "после разовой оплаты" in bot.sent[-1])
+    new_payload = build_invoice_payload(200, "aaaaaaaaaaaaaaaa")
+    check("refunded invoice can be replaced", store.set_invoice(200, new_payload))
+    check("old payment remains refunded after replacement", store.finalize_payment(
+        200, "chg1", ok_payload, PRICE_AMOUNT, CURRENCY) == "refund_replay")
+
+    class FailingOnce:
+        def __init__(self):
+            self.calls = []
+        def handle_update(self, update):
+            self.calls.append(update["update_id"])
+            if update["update_id"] == 11 and self.calls.count(11) == 1:
+                raise RuntimeError("synthetic failure")
+
+    fake = FailingOnce()
+    offset, ok = process_updates(fake, [{"update_id": 10}, {"update_id": 11}, {"update_id": 12}], 10)
+    check("poll failure leaves failed update unacknowledged", not ok and offset == 11 and fake.calls == [10, 11])
+    offset, ok = process_updates(fake, [{"update_id": 11}, {"update_id": 12}], offset)
+    check("poll retry processes failed update first", ok and offset == 13 and fake.calls == [10, 11, 11, 12])
 
     # 8. Бесплатная экстренная справка без оплаты
     bot.sent.clear()
@@ -1076,6 +1180,35 @@ def run_self_test() -> int:
     check("emergency help free", "бесплатна" in bot.sent[-1] and "112" in bot.sent[-1])
 
     store.close()
+
+    public_store = Store(":memory:")
+    public_bot = CaptureBot(public_store, public_demo=True)
+    for locale in LOCALES:
+        public_store.ensure_user(400, locale)
+        for command in ("/start presentation", "/help"):
+            public_bot.handle_message({"chat": private(400), "from": {"id": 400}, "text": command})
+            check(f"public {command} {locale}", "/air" in public_bot.sent[-1] and "112" in public_bot.sent[-1]
+                  and not any(item in public_bot.sent[-1] for item in PAYMENT_COMMANDS))
+            check(f"Telegram Mini App on {command} {locale}",
+                  public_bot.marks[-1]["inline_keyboard"][0] == mini_app_row(locale))
+    public_bot.handle_message({"chat": private(400), "from": {"id": 400}, "text": "/buy"})
+    for callback in PAYMENT_CALLBACKS:
+        public_bot.handle_callback({"from": {"id": 400}, "message": {"chat": private(400)}, "data": callback})
+    public_bot.handle_update({"pre_checkout_query": {}})
+    public_bot.handle_update({"message": {"successful_payment": {}}})
+    public_bot.handle_update({"message": {"refunded_payment": {}}})
+    check("public demo does not route payments", not public_bot.invoices and not public_bot.precheckout_answers
+          and not public_store.has_consent(400) and len(public_bot.marks[-1]["inline_keyboard"]) == 2)
+    public_store.close()
+    transport = TelegramClient("synthetic", public_demo=True)
+    blocked = []
+    for method in ("sendInvoice", "answerPreCheckoutQuery", "refundStarPayment"):
+        try:
+            transport.call(method)
+        except RuntimeError as error:
+            if "disabled" in str(error):
+                blocked.append(method)
+    check("public transport blocks payment methods", len(blocked) == 3)
 
     failed = [c for c in checks if not c[1]]
     for name, ok, detail in checks:
@@ -1086,13 +1219,30 @@ def run_self_test() -> int:
 
 # --- Точка входа -------------------------------------------------------------
 
+def load_bot_env() -> None:
+    try:
+        from dotenv import dotenv_values
+    except ImportError:
+        return
+
+    env_file = BOT_DIR.parent / ".env"
+    if not env_file.is_file():
+        return
+    config = dotenv_values(env_file, encoding="utf-8-sig", interpolate=False)
+    for name in ("HAYOTPLUS_BOT_TOKEN", "HAYOTPLUS_MINI_APP_URL"):
+        if config.get(name):
+            os.environ.setdefault(name, config[name])
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="HayotPlus demo Telegram bot (stdlib + SQLite)")
     parser.add_argument("--self-test", action="store_true", help="офлайн самопроверка без сети и токена")
+    parser.add_argument("--public-demo", action="store_true", help="обычный Telegram без платежей")
     args = parser.parse_args()
     if args.self_test:
         return run_self_test()
 
+    load_bot_env()
     token = os.environ.get("HAYOTPLUS_BOT_TOKEN", "").strip()
     if not token:
         print("Переменная окружения HAYOTPLUS_BOT_TOKEN не установлена.", file=sys.stderr)
@@ -1101,16 +1251,28 @@ def main() -> int:
         # формат токена Bot API: <цифровой ID>:<URL-safe хвост>; сам токен не выводим
         print("HAYOTPLUS_BOT_TOKEN не похож на токен Bot API. Запуск отменён.", file=sys.stderr)
         return 2
-    client = TelegramClient(token)
+    try:
+        mini_app = urlsplit(os.environ.get("HAYOTPLUS_MINI_APP_URL", MINI_APP_URL).strip())
+        if mini_app.scheme != "https" or not mini_app.hostname or mini_app.username or mini_app.password or mini_app.fragment:
+            raise ValueError
+    except ValueError:
+        print("HAYOTPLUS_MINI_APP_URL должен быть HTTPS-адресом без реквизитов и фрагмента.", file=sys.stderr)
+        return 2
+    client = TelegramClient(token, public_demo=args.public_demo)
     try:
         client.call("getMe")
     except RuntimeError as exc:
         # неверный токен не должен уходить в бесконечные retries; токен не выводим
         print("Проверка токена через getMe не прошла: %s. Запуск отменён." % exc, file=sys.stderr)
         return 3
-    bot = DemoBot(Store(), client)
-    print("HayotPlus demo bot запущен (long polling, Telegram test endpoint).")
-    poll_loop(bot, client)
+    store = Store(PUBLIC_DEMO_DB_PATH if args.public_demo else DB_PATH)
+    bot = DemoBot(store, client, public_demo=args.public_demo)
+    mode = "обычный Telegram, платежи отключены" if args.public_demo else "Telegram test endpoint"
+    print(f"HayotPlus demo bot запущен ({mode}).", flush=True)
+    try:
+        poll_loop(bot, client)
+    finally:
+        store.close()
     return 0
 
 

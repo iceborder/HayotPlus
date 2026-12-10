@@ -1,0 +1,79 @@
+#root { isolation: isolate; }
+
+.journal-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  view-transition-name: journal-bg;
+}
+
+.journal-bg[data-image='journal-air'] { --journal-image: url('./journal-air.webp'); }
+.journal-bg[data-image='journal-alerts'] { --journal-image: url('./journal-alerts.webp'); }
+.journal-bg[data-image='journal-guide'] { --journal-image: url('./journal-guide.webp'); }
+
+.journal-photo {
+  position: absolute;
+  inset: 0;
+  background: var(--journal-image, none) center 40% / cover no-repeat;
+}
+
+.journal-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(0 0 0 / .68), rgb(0 0 0 / .55) 40%, rgb(0 0 0 / .74));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .journal-bg[data-motion='zoom'] .journal-photo,
+  .today-scene::before { animation: journal-zoom 900ms var(--ease-out) both; }
+}
+
+.journal-bg[data-motion='none'] .journal-photo { filter: blur(3px); }
+
+@keyframes journal-zoom {
+  from { transform: scale(1.045); }
+  to { transform: none; }
+}
+
+.hero-image,
+.today-scene { view-transition-name: journal-bg; }
+
+.route-page:not(.route-emergency):not([hidden]),
+.route-home:not([hidden]) { animation: none; }
+
+/* Keep the new foreground readable above the turning landscape snapshots. */
+:root:active-view-transition body,
+:root:active-view-transition .today { background-color: transparent; }
+
+::view-transition { pointer-events: none; background: var(--bg); }
+::view-transition-group(root) { z-index: 1; mix-blend-mode: lighten; }
+::view-transition-old(root) { display: none; }
+
+::view-transition-new(root),
+::view-transition-old(journal-bg),
+::view-transition-new(journal-bg) { animation: none; mix-blend-mode: normal; }
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(journal-bg) {
+    transform-origin: left center;
+    animation: journal-fold-out 220ms var(--ease-out) both;
+  }
+  ::view-transition-new(journal-bg) {
+    transform-origin: right center;
+    animation: journal-fold-in 260ms var(--ease-out) both;
+  }
+
+  @keyframes journal-fold-out {
+    to { transform: perspective(1400px) rotateY(-18deg); opacity: 0; }
+  }
+
+  @keyframes journal-fold-in {
+    from { transform: perspective(1400px) rotateY(18deg); opacity: .35; }
+    to { transform: none; opacity: 1; }
+  }
+}
+
+:root[data-high-contrast='true'] .journal-bg { display: none; }
+
+.sos-intro { margin: 0 0 var(--s2); color: var(--muted); max-inline-size: 34rem; }

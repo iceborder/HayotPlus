@@ -1,5 +1,7 @@
 # Локальная проверка PostgreSQL
 
+Инструкции для [раздельного запуска фронтенда и API и резервирования](deploy/README.md) дополняют локальные проверки в этом документе.
+
 После `uv sync --project backend --locked` запустите из корня `backend\.venv\Scripts\python.exe infra\verify_release.py --postgres`, чтобы проверить миграции, SQLite, PostgreSQL и OpenAPI. Результаты находятся в `.local/release-checks/`. Проверка deployment записывается отдельно. Флаг `--deployment` возвращает ошибку при незакрытых условиях публичного запуска. [Отчёт готовности](../docs/RELEASE_READINESS.md)
 
 Из корня проекта выполните команды в PowerShell. Потребуются установленные серверные утилиты PostgreSQL и uv.

@@ -25,7 +25,8 @@ export function getForecastDays(now, daily, hourlyAir) {
     };
     const history = hourlyAir ? airHistory(hourlyAir, start + dayMs) : null;
     const air = history?.aqi ? { pm25: history.average, category: history.aqi.category } : null;
-    return { date, start, today: index === 0, weather, air };
+    const airHours = history?.values.filter(Number.isFinite).length ?? 0;
+    return { date, start, today: index === 0, weather, air, airHours };
   });
 }
 

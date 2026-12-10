@@ -23,7 +23,6 @@ urlpatterns = [
     path("api/v1/", include("access.urls")),
     path("api/v1/", include("health.urls")),
     path("api/v1/", include("environment.urls")),
-    path("api/v1/", include("appointments.urls")),
     path("api/v1/", include("notifications.urls")),
 ]
 

@@ -1,6 +1,5 @@
 import React, { useEffect, useId, useLayoutEffect, useState } from 'react';
-import { pageHref } from './routes.js';
-import { homeEnvironmentTime, loadHomeEnvironment } from './home-environment.js';
+import { homeEnvironmentMaxAgeMs, homeEnvironmentTime, loadHomeEnvironment } from './home-environment.js';
 import { airHistory, outfitBand, temperatureForecast, weatherKind, WHO_PM25_DAILY } from './home-conditions.js';
 import { overviewCopy } from './home-overview-copy.js';
 import { AqiScale, OverviewIcon, Sparkline } from './home-overview-charts.jsx';
@@ -31,14 +30,33 @@ function useEnvironment(kind, active) {
     let timer;
 
     async function refresh() {
-      setState({ status: 'loading' });
+      // Data stale under isEnvironmentReady (for example after a hidden route)
+      // shows loading; a still-fresh response stays visible during the request.
+      setState(previous => isEnvironmentReady(previous, Date.now())
+        ? { ...previous, refreshing: true, refreshFailed: false }
+        : { status: 'loading' });
       try {
         const { data, expiresAt } = await loadHomeEnvironment(kind);
         if (cancelled) return;
-        setState({ status: 'ready', data, expiresAt, timestamp: homeEnvironmentTime(data) });
+        const timestamp = homeEnvironmentTime(data);
+        setState({
+          status: 'ready',
+          data,
+          // Display gate follows the strict 90-minute model boundary, not the
+          // 10-minute cache deadline returned by loadHomeEnvironment.
+          expiresAt: timestamp + homeEnvironmentMaxAgeMs,
+          timestamp,
+          refreshing: false,
+          refreshFailed: false,
+        });
         timer = setTimeout(refresh, Math.max(1, expiresAt - Date.now()));
       } catch {
-        if (!cancelled) setState({ status: 'error' });
+        if (cancelled) return;
+        // A failed attempt keeps the last fresh response until the strict
+        // boundary; manual retry stays available and no new request loop starts.
+        setState(previous => previous.status === 'ready'
+          ? { ...previous, refreshing: false, refreshFailed: true }
+          : { status: 'error' });
       }
     }
 
@@ -49,10 +67,20 @@ function useEnvironment(kind, active) {
     };
   }, [active, attempt, kind]);
 
-  const retry = () => {
-    setState({ status: 'loading' });
-    setAttempt(value => value + 1);
-  };
+  // Strict display boundary (timestamp + 90 min) hides data even while a
+  // request hangs; it survives manual retries because the timer is armed
+  // from the state itself, in an effect independent of attempt.
+  const displayExpiresAt = state.status === 'ready' ? state.expiresAt : null;
+  useLayoutEffect(() => {
+    if (!active || displayExpiresAt === null) return undefined;
+    const timer = setTimeout(() => {
+      setState(previous => previous.status === 'ready' ? { status: 'expired' } : previous);
+    }, displayExpiresAt - Date.now());
+    return () => clearTimeout(timer);
+  }, [active, displayExpiresAt, state.timestamp]);
+
+  // Manual retry only bumps the attempt: a fresh response is never cleared.
+  const retry = () => setAttempt(value => value + 1);
   return [state, retry];
 }
 
@@ -150,7 +178,8 @@ function EnvironmentPanel({ kind, state, retry, locale, now, t, format, history,
   const minutes = Math.max(0, Math.floor((now - state.timestamp) / minuteMs));
   const updated = ready ? t.updated(localDate(locale, state.timestamp, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })) : null;
   const announcement = ready
-    ? [`${format(metric)} ${air ? t.airUnit : t.temperatureUnit}`, air && history?.aqi && t.airCategories[history.aqi.category][0], updated].filter(Boolean).join('. ')
+    ? [`${format(metric)} ${air ? t.airUnit : t.temperatureUnit}`, air && history?.aqi && t.airCategories[history.aqi.category][0], updated,
+      state.refreshing && t.refreshOngoing, state.refreshFailed && t.refreshFailed].filter(Boolean).join('. ')
     : state.status === 'loading' ? t.loading : t.unavailable;
 
   return (
@@ -170,9 +199,12 @@ function EnvironmentPanel({ kind, state, retry, locale, now, t, format, history,
           <p className="overview-meta">
             <time dateTime={new Date(state.timestamp).toISOString()}>
               {minutes < 60 ? t.updatedMinutes(format(minutes)) : updated}
-            </time>{' · '}
+            </time>
+            {state.refreshing && <span className="overview-refresh-state"> · {t.refreshOngoing}</span>}
+            {state.refreshFailed && <span className="overview-refresh-state" data-failed="true"> · {t.refreshFailed}</span>}{' · '}
             <a className="overview-source" href={sourceLinks[kind]}>{t.source[0]} <span className="overview-provider">{t.source[1]}</span></a>
           </p>
+          {state.refreshFailed && <button type="button" className="button secondary" onClick={retry}>{t.retry}</button>}
         </>
       ) : (
         <div className="overview-panel-state">
@@ -257,12 +289,8 @@ export function HomeOverview({ locale, active, environment, district, onDistrict
     if (!active || !session) return;
     const controller = new AbortController();
     async function overview() {
-      const [alerts, visits] = await Promise.allSettled([
-        loadPersonal(broadcastsUrl, controller.signal), loadPersonal('/api/v1/appointments/', controller.signal),
-      ]);
-      if (!controller.signal.aborted) {
-        setPersonal({ alerts: alerts.status === 'fulfilled' ? alerts.value : null, visits: visits.status === 'fulfilled' ? visits.value : null });
-      }
+      const alerts = await loadPersonal(broadcastsUrl, controller.signal).catch(() => null);
+      if (!controller.signal.aborted) setPersonal({ alerts });
     }
     overview();
     return () => controller.abort();
@@ -297,8 +325,8 @@ export function HomeOverview({ locale, active, environment, district, onDistrict
         <EnvironmentPanel kind="weather" state={weather} retry={retryWeather} locale={locale} now={now} t={t} format={format} />
       </div>
       <HealthProfile locale={locale} profiles={profiles} onProfiles={onProfiles} />
-      {(canEnableAirAlerts(history?.aqi?.category) || notification.enabled) && (
-        <AirNotificationControls locale={locale} session={session} notification={notification} />
+      {session && (canEnableAirAlerts(history?.aqi?.category) || notification.enabled) && (
+        <AirNotificationControls locale={locale} notification={notification} />
       )}
       <PersonalOverview session={session} personal={personal} now={now} locale={locale} t={t} format={format} />
     </aside>
@@ -309,14 +337,11 @@ function PersonalOverview({ session, personal, now, locale, t, format }) {
   const alerts = personal?.alerts?.filter(alert => Date.parse(alert?.valid_until) > now)
     .sort((a, b) => Date.parse(b.issued_at) - Date.parse(a.issued_at));
   const latest = alerts?.[0];
-  const next = personal?.visits?.filter(visit => visit?.state === 'confirmed' && Date.parse(visit.starts_at) > now)
-    .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))[0];
-
   return (
     <div className="overview-personal">
       <section>
-        <h3><a href={pageHref('/alerts')}>{t.alerts}</a></h3>
-        {!session ? <a className="text-link" href="/account">{t.alertLogin}</a>
+        <h3><a href="/alerts">{t.alerts}</a></h3>
+        {!session ? null
           : !personal ? <p role="status">{t.loading}</p>
           : !alerts ? <p role="status">{t.unavailable}</p>
           : <p className="overview-warning-summary">
@@ -326,18 +351,6 @@ function PersonalOverview({ session, personal, now, locale, t, format }) {
             <span>{latest ? latest.title || latest.original_text : t.calm}</span>
             {latest?.synthetic && <small className="overview-chip">{t.demo}</small>}
           </p>}
-      </section>
-      <section>
-        <h3><a href={pageHref('/appointments')}>{t.next}</a></h3>
-        {!session ? <p>{t.visitLogin}</p>
-          : !personal ? <p role="status">{t.loading}</p>
-          : !personal.visits ? <p role="status">{t.unavailable}</p>
-          : next ? <p className="overview-appointment">
-            <time dateTime={next.starts_at}>{localDate(locale, next.starts_at, { dateStyle: 'medium', timeStyle: 'short' })}</time>
-            {next.doctor?.name && <strong>{next.doctor.name}</strong>}
-            {next.synthetic && <small className="overview-chip">{t.demo}</small>}
-          </p> : <p>{t.noVisits}</p>}
-        {(!session || (personal?.visits && !next)) && <a className="text-link" href={pageHref('/doctors')}>{t.book}</a>}
       </section>
     </div>
   );

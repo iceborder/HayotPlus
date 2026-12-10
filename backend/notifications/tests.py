@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 from django.contrib.auth.models import Group, User
 from django.utils import timezone as clock
+from django.test import override_settings
 from rest_framework.test import APITestCase
 
 from appointments.models import Appointment, Clinic, Doctor, Slot
@@ -10,6 +11,7 @@ from access.models import AuditEvent, PatientPlaces
 from .models import Broadcast, BroadcastFeedback
 
 
+@override_settings(ROOT_URLCONF="appointments.test_urls")
 class ReminderTests(APITestCase):
     prefs = "/api/v1/notifications/preferences/"
     inbox = "/api/v1/notifications/appointment-reminders/"

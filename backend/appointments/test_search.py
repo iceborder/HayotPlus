@@ -1,12 +1,13 @@
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from .models import Appointment, Clinic, DistrictReference, Doctor, Slot
 from .tests import api_client, fixture
 
 
+@override_settings(ROOT_URLCONF="appointments.test_urls")
 class CatalogSearchTests(TestCase):
     def setUp(self):
         patient, self.other, self.clinic, self.doctor, _ = fixture("catalog")

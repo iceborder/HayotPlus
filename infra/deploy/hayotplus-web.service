@@ -1,0 +1,18 @@
+[Unit]
+Description=HayotPlus web
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=hayotplus
+Group=hayotplus
+WorkingDirectory=/srv/hayotplus-web/current/clients/web
+ExecStart=/usr/bin/node serve.mjs
+Restart=on-failure
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

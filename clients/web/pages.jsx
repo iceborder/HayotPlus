@@ -1,29 +1,22 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HomeOverview, isEnvironmentReady, useHomeEnvironment } from './home-overview.jsx';
-import { HayotBrand, HeroCaption, HeroStory } from './home-hero.jsx';
+import { HeroCaption, HeroStory } from './home-hero.jsx';
 import { DailyTips } from './home-tips.jsx';
 import { ForecastCalendar } from './home-forecast.jsx';
 import { getDailyAdvice } from './daily-advice.js';
-import { guideLabels } from './guide-pages.jsx';
-import { pageHref } from './routes.js';
-import { PrivacyHistory } from './privacy-history.jsx';
 import { HomeShortcuts, useDistrictPreference } from './home-polish.jsx';
 import { tashkentModelTime } from './home-environment.js';
 import {
-  airHistory, airStage1BypassCooldownMs, airStage1CacheMs, compareToWho, getFreshness,
+  airHistory, airStage1BypassCooldownMs, airStage1CacheMs, getFreshness,
   loadAirStage1, WHO_PM25_DAILY,
 } from './air-stage1.js';
 import { labels } from './updates.js';
-import { AirBand, AirHeroAside, Sparkline, percentVsYesterday, useCountUp } from './air-hero.jsx';
+import { AirBand, AirHeroAside, AirTopicCards, Sparkline, percentVsYesterday, useCountUp } from './air-hero.jsx';
 import { AirStage3 } from './air-stage3.jsx';
-import { AirStage4 } from './air-stage4.jsx';
+import { AirStage4, useAirDistricts } from './air-stage4.jsx';
 import { AirStage5 } from './air-stage5.jsx';
 import { districtLabelColumn, districts } from './districts.js';
-import { pm25ToAqi } from './home-conditions.js';
-
-// Static demo build (VITE_HAYOTPLUS_STATIC_DEMO=1, only when set explicitly at build
-// time): server-backed personal surfaces are hidden instead of imitating a subscription.
-const staticDemo = import.meta.env.VITE_HAYOTPLUS_STATIC_DEMO === '1';
+import { missingAirHours, pm25ToAqi } from './home-conditions.js';
 
 // Stage 6 dev-only synthetic preview: ?pm25=<number> is honoured only in the Vite dev
 // server. It renders an explicitly marked colour preview, fully separate from the real
@@ -78,8 +71,13 @@ const airCopy = {
   ru: {
     eyebrow: 'Воздух',
     title: 'Что в воздухе сегодня?',
-    body: 'Концентрация мелких частиц в воздухе в центре Ташкента по расчёту CAMS.',
-    currentLabel: 'Оценка PM2.5',
+    body: 'Модель CAMS оценивает концентрацию мелких частиц для Ташкента и его районов.',
+    currentLabel: 'PM2.5 за текущий час',
+    hourlyLabel: 'Почасовая оценка PM2.5',
+    unit: 'мкг/м³',
+    particleHelp: 'мелкие частицы в воздухе размером до 2,5 микрометра, например частицы дыма.',
+    concentrationHelp: 'масса этих частиц в одном кубометре воздуха. Один микрограмм (мкг) — миллионная доля грамма.',
+    whoGuideline: 'Ориентир ВОЗ за 24 часа',
     timeLabel: 'Время оценки по Ташкенту',
     estimate: 'Модельная оценка · Open-Meteo · CAMS',
     fresh: 'Свежая оценка',
@@ -93,11 +91,12 @@ const airCopy = {
     retry: 'Повторить',
     cooldown: seconds => `Обновить через ${seconds} с`,
     aqi24: (index, category) => `Справочный AQI по среднему за 24 часа: ${index} · ${category}`,
-    aqiHidden: 'Справочный AQI за 24 часа скрыт: в модели есть пропуск часа.',
-    whoAbove: (ratio, guideline) => `в ${ratio} раза выше ориентира ВОЗ · ${guideline} µg/m³ (24 ч)`,
-    whoBelow: guideline => `ниже ориентира ВОЗ · ${guideline} µg/m³ (24 ч)`,
-    whoEqual: guideline => `на уровне ориентира ВОЗ · ${guideline} µg/m³ (24 ч)`,
-    aqi24Label: 'Справочный AQI · 24 ч',
+    aqiHidden: 'Среднее и AQI за 24 часа недоступны: в модели есть пропуск.',
+    aqiMissing: (missing, hours) => `Среднее и AQI не рассчитаны. Нет данных за ${missing} из 24 часов: ${hours} (время Ташкента).`,
+    whoAbove: percent => `На ${percent} выше ориентира`,
+    whoBelow: percent => `На ${percent} ниже ориентира`,
+    whoEqual: 'На уровне ориентира',
+    aqi24Label: 'Справочный AQI за 24 часа',
     vsYesterday: percent => `К тому же часу вчера: ${percent > 0 ? '+' : ''}${percent} %`,
     vsYesterdayNeutral: 'Нет данных за тот же час вчера.',
     bandLabel: 'Шкала PM2.5 по порогам US EPA, 0–325 µg/m³; маркер — текущая оценка',
@@ -107,18 +106,31 @@ const airCopy = {
     shareDone: 'Сводка скопирована в буфер обмена.',
     shareError: 'Не удалось скопировать ссылку.',
     close: 'Закрыть',
-    heroDistrictLabel: 'PM2.5 · район',
-    heroDistrictUnavailable: 'Для этого района нет полных 24 часов — значение скрыто (D-42).',
-    heroDistrictSource: name => `Район «${name}» · модель в центре района · CAMS · Open-Meteo (координаты approximate, please verify)`,
+    mean24Label: 'PM2.5 в среднем за 24 часа',
+    heroDistrictUnavailable: 'Нет оценки за полные 24 часа.',
+    heroDistrictSource: name => `Район «${name}» · модель CAMS для примерного центра района · Open-Meteo`,
     devPreview: (value, category) => `Синтетический предпросмотр (только dev): PM2.5 ${value} µg/m³ · ${category}. Не фактические данные: не влияет на советы, Share и оповещения.`,
     heroShareText: (name, value, category) => `Ташкент, район «${name}»: PM2.5 ${value} µg/m³${category ? ` · ${category}` : ''} · модель в центре района · CAMS (Open-Meteo)`,
     categories: { good: 'Хороший', moderate: 'Умеренный', sensitive: 'Вредно для чувствительных групп', unhealthy: 'Вредный', 'very-unhealthy': 'Очень вредный', hazardous: 'Опасный' },
+    aqiExplanation: {
+      good: 'Загрязнение низкое, риск для здоровья минимален.',
+      moderate: 'Для большинства людей воздух приемлем. У особо чувствительных людей самочувствие может ухудшиться.',
+      sensitive: 'Загрязнение может сильнее влиять на детей, пожилых и людей с болезнями сердца или лёгких.',
+      unhealthy: 'Самочувствие может ухудшиться даже у здоровых людей, а у чувствительных — сильнее.',
+      'very-unhealthy': 'Риск ухудшения самочувствия заметно выше для всех.',
+      hazardous: 'Загрязнение очень сильное. Риск для здоровья высок у всех.',
+    },
   },
   'uz-Latn': {
     eyebrow: 'Havo',
     title: 'Bugun havo qanday?',
-    body: 'Toshkent markazi havosidagi mayda zarrachalar miqdori CAMS modeli asosida baholanadi.',
-    currentLabel: 'PM2.5 bahosi',
+    body: 'CAMS modeli Toshkent va uning tumanlarida mayda zarrachalar miqdorini baholaydi.',
+    currentLabel: 'Joriy soatdagi PM2.5',
+    hourlyLabel: 'PM2.5 ning soatlik bahosi',
+    unit: 'µg/m³',
+    particleHelp: 'havodagi o‘lchami 2,5 mikrometrgacha bo‘lgan mayda zarrachalar, masalan, tutun zarrachalari.',
+    concentrationHelp: 'bir kub metr havodagi shu zarrachalarning massasi. Bir mikrogramm (µg) — grammning milliondan bir qismi.',
+    whoGuideline: 'JSSTning 24 soatlik tavsiya qiymati',
     timeLabel: 'Baholash vaqti, Toshkent',
     estimate: 'Model bahosi · Open-Meteo · CAMS',
     fresh: 'Yangi baho',
@@ -132,11 +144,12 @@ const airCopy = {
     retry: 'Qayta urinish',
     cooldown: seconds => `${seconds} soniyadan keyin yangilanadi`,
     aqi24: (index, category) => `Sutkalik o‘rtacha bo‘yicha ma’lumot AQI: ${index} · ${category}`,
-    aqiHidden: 'Sutkalik ma’lumot AQI yashirildi: modelda bir soatlik uzilish bor.',
-    whoAbove: (ratio, guideline) => `VOZ ko‘rsatkichidan ${ratio} baravar yuqori · ${guideline} µg/m³ (24 soat)`,
-    whoBelow: guideline => `VOZ ko‘rsatkichidan past · ${guideline} µg/m³ (24 soat)`,
-    whoEqual: guideline => `VOZ ko‘rsatkichi darajasida · ${guideline} µg/m³ (24 soat)`,
-    aqi24Label: 'Ma’lumot AQI · 24 soat',
+    aqiHidden: '24 soatlik o‘rtacha va AQI mavjud emas: modelda ma’lumot yetishmaydi.',
+    aqiMissing: (missing, hours) => `O‘rtacha qiymat va AQI hisoblanmadi. 24 soatdan ${missing} tasi uchun ma’lumot yo‘q: ${hours} (Toshkent vaqti).`,
+    whoAbove: percent => `Tavsiya qiymatidan ${percent} yuqori`,
+    whoBelow: percent => `Tavsiya qiymatidan ${percent} past`,
+    whoEqual: 'Tavsiya qiymati darajasida',
+    aqi24Label: '24 soatlik ma’lumot AQI',
     vsYesterday: percent => `Kechagi shu soatga nisbatan: ${percent > 0 ? '+' : ''}${percent} %`,
     vsYesterdayNeutral: 'Kechagi shu soat ma’lumoti yo‘q.',
     bandLabel: 'US EPA chegara nuqtalari bo‘yicha PM2.5 shkalasi, 0–325 µg/m³; belgi — joriy baho',
@@ -146,18 +159,31 @@ const airCopy = {
     shareDone: 'Xulosa buferga nusxalendi.',
     shareError: 'Havolani nusxalash amalga oshmadi.',
     close: 'Yopish',
-    heroDistrictLabel: 'PM2.5 · tuman',
-    heroDistrictUnavailable: 'Bu tuman uchun to‘liq 24 soat yo‘q — qiymat yashirilgan (D-42).',
-    heroDistrictSource: name => `«${name}» tumani · tuman markazidagi model · CAMS · Open-Meteo (koordinatalar approximate, please verify)`,
+    mean24Label: 'PM2.5 · 24 soatlik o‘rtacha',
+    heroDistrictUnavailable: 'To‘liq 24 soat uchun baho yo‘q.',
+    heroDistrictSource: name => `«${name}» tumani · taxminiy tuman markazi uchun CAMS modeli · Open-Meteo`,
     devPreview: (value, category) => `Sintetik ko‘rish (faqat dev): PM2.5 ${value} µg/m³ · ${category}. Haqiqiy ma’lumot emas: tavsiyalar, Share va bildirishnomalarga ta’sir qilmaydi.`,
     heroShareText: (name, value, category) => `Toshkent, «${name}» tumani: PM2.5 ${value} µg/m³${category ? ` · ${category}` : ''} · tuman markazidagi model · CAMS (Open-Meteo)`,
     categories: { good: 'Yaxshi', moderate: 'O‘rtacha', sensitive: 'Sezgir guruhlar uchun zararli', unhealthy: 'Zararli', 'very-unhealthy': 'Juda zararli', hazardous: 'Xavfli' },
+    aqiExplanation: {
+      good: 'Havo kam ifloslangan, sog‘liq uchun xavf juda past.',
+      moderate: 'Havo ko‘pchilik uchun qoniqarli. O‘ta sezgir odamlar o‘zini yomonroq his qilishi mumkin.',
+      sensitive: 'Iflos havo bolalar, keksalar va yurak yoki o‘pka kasalligi bor odamlarga ko‘proq ta’sir qilishi mumkin.',
+      unhealthy: 'Hatto sog‘lom odamlar ham o‘zini yomonroq his qilishi mumkin. Sezgir odamlarda ta’sir kuchliroq bo‘lishi mumkin.',
+      'very-unhealthy': 'Hamma uchun o‘zini yomon his qilish xavfi ancha yuqori.',
+      hazardous: 'Havo juda kuchli ifloslangan. Hamma uchun sog‘liq xavfi yuqori.',
+    },
   },
   'uz-Cyrl': {
     eyebrow: 'Ҳаво',
     title: 'Бугун ҳаво қандай?',
-    body: 'Тошкент маркази ҳавосидаги майда заррачалар миқдори CAMS модели асосида баҳоланади.',
-    currentLabel: 'PM2.5 баҳоси',
+    body: 'CAMS модели Тошкент ва унинг туманларида майда заррачалар миқдорини баҳолайди.',
+    currentLabel: 'Жорий соатдаги PM2.5',
+    hourlyLabel: 'PM2.5 нинг соатлик баҳоси',
+    unit: 'µg/m³',
+    particleHelp: 'ҳаводаги ўлчами 2,5 микрометргача бўлган майда заррачалар, масалан, тутун заррачалари.',
+    concentrationHelp: 'бир куб метр ҳаводаги шу заррачаларнинг массаси. Бир микрограмм (µg) — граммнинг миллиондан бир қисми.',
+    whoGuideline: 'ЖССТнинг 24 соатлик тавсия қиймати',
     timeLabel: 'Баҳолаш вақти, Тошкент',
     estimate: 'Модель баҳоси · Open-Meteo · CAMS',
     fresh: 'Янги баҳо',
@@ -171,11 +197,12 @@ const airCopy = {
     retry: 'Қайта уриниш',
     cooldown: seconds => `${seconds} сониядан кейин янгиланади`,
     aqi24: (index, category) => `Суткалик ўртача бўйича маълумот AQI: ${index} · ${category}`,
-    aqiHidden: 'Суткалик маълумот AQI яширилди: модельда бир соатлик узилиш бор.',
-    whoAbove: (ratio, guideline) => `ВОЗ кўрсаткичидан ${ratio} марта юқори · ${guideline} µg/m³ (24 соат)`,
-    whoBelow: guideline => `ВОЗ кўрсаткичидан паст · ${guideline} µg/m³ (24 соат)`,
-    whoEqual: guideline => `ВОЗ кўрсаткичи даражасида · ${guideline} µg/m³ (24 соат)`,
-    aqi24Label: 'Маълумот AQI · 24 соат',
+    aqiHidden: '24 соатлик ўртача ва AQI мавжуд эмас: модельда маълумот етишмайди.',
+    aqiMissing: (missing, hours) => `Ўртача қиймат ва AQI ҳисобланмади. 24 соатдан ${missing} таси учун маълумот йўқ: ${hours} (Тошкент вақти).`,
+    whoAbove: percent => `Тавсия қийматидан ${percent} юқори`,
+    whoBelow: percent => `Тавсия қийматидан ${percent} паст`,
+    whoEqual: 'Тавсия қиймати даражасида',
+    aqi24Label: '24 соатлик маълумот AQI',
     vsYesterday: percent => `Кечаги шу соатга нисбатан: ${percent > 0 ? '+' : ''}${percent} %`,
     vsYesterdayNeutral: 'Кечаги шу соат маълумоти йўқ.',
     bandLabel: 'US EPA чегара нуқталари бўйича PM2.5 шкаласи, 0–325 µg/m³; белги — жорий баҳо',
@@ -185,18 +212,31 @@ const airCopy = {
     shareDone: 'Хулоса буферга нусхаланди.',
     shareError: 'Ҳаволани нусхалаш амалга ошмади.',
     close: 'Ёпиш',
-    heroDistrictLabel: 'PM2.5 · туман',
-    heroDistrictUnavailable: 'Бу туман учун тўлиқ 24 соат йўқ — қиймат яширилган (D-42).',
-    heroDistrictSource: name => `«${name}» тумани · туман марказидаги модель · CAMS · Open-Meteo (координаталар approximate, please verify)`,
+    mean24Label: 'PM2.5 · 24 соатлик ўртача',
+    heroDistrictUnavailable: 'Тўлиқ 24 соат учун баҳо йўқ.',
+    heroDistrictSource: name => `«${name}» тумани · тақминий туман маркази учун CAMS модели · Open-Meteo`,
     devPreview: (value, category) => `Синтетик кўриш (фақат dev): PM2.5 ${value} µg/m³ · ${category}. Ҳақиқий маълумот эмас: тавсиялар, Share ва билдиришномаларга таъсир қилмайди.`,
     heroShareText: (name, value, category) => `Тошкент, «${name}» тумани: PM2.5 ${value} µg/m³${category ? ` · ${category}` : ''} · туман марказидаги модель · CAMS (Open-Meteo)`,
     categories: { good: 'Яхши', moderate: 'Ўртача', sensitive: 'Сезгир гуруҳлар учун зарарли', unhealthy: 'Зарарли', 'very-unhealthy': 'Жуда зарарли', hazardous: 'Хавфли' },
+    aqiExplanation: {
+      good: 'Ҳаво кам ифлосланган, соғлиқ учун хавф жуда паст.',
+      moderate: 'Ҳаво кўпчилик учун қониқарли. Ўта сезгир одамлар ўзини ёмонроқ ҳис қилиши мумкин.',
+      sensitive: 'Ифлос ҳаво болалар, кексалар ва юрак ёки ўпка касаллиги бор одамларга кўпроқ таъсир қилиши мумкин.',
+      unhealthy: 'Ҳатто соғлом одамлар ҳам ўзини ёмонроқ ҳис қилиши мумкин. Сезгир одамларда таъсир кучлироқ бўлиши мумкин.',
+      'very-unhealthy': 'Ҳамма учун ўзини ёмон ҳис қилиш хавфи анча юқори.',
+      hazardous: 'Ҳаво жуда кучли ифлосланган. Ҳамма учун соғлиқ хавфи юқори.',
+    },
   },
   en: {
     eyebrow: 'Air',
     title: 'What’s in the air today?',
-    body: 'The concentration of fine particles in central Tashkent, estimated by the CAMS model.',
-    currentLabel: 'PM2.5 estimate',
+    body: 'The CAMS model estimates fine particle concentrations for Tashkent and its districts.',
+    currentLabel: 'PM2.5 for the current hour',
+    hourlyLabel: 'Hourly PM2.5 estimate',
+    unit: 'µg/m³',
+    particleHelp: 'fine airborne particles up to 2.5 micrometres across, such as particles from smoke.',
+    concentrationHelp: 'the mass of these particles in one cubic metre of air. One microgram (µg) is one millionth of a gram.',
+    whoGuideline: 'WHO 24-hour guideline',
     timeLabel: 'Estimate valid at, Tashkent time',
     estimate: 'Model estimate · Open-Meteo · CAMS',
     fresh: 'Fresh estimate',
@@ -210,11 +250,12 @@ const airCopy = {
     retry: 'Retry',
     cooldown: seconds => `Refresh in ${seconds} s`,
     aqi24: (index, category) => `Reference AQI for the 24-hour mean: ${index} · ${category}`,
-    aqiHidden: 'The 24-hour reference AQI is hidden: the model has an hour gap.',
-    whoAbove: (ratio, guideline) => `${ratio}× above the WHO guideline · ${guideline} µg/m³ (24 h)`,
-    whoBelow: guideline => `below the WHO guideline · ${guideline} µg/m³ (24 h)`,
-    whoEqual: guideline => `at the WHO guideline · ${guideline} µg/m³ (24 h)`,
-    aqi24Label: 'Reference AQI · 24 h',
+    aqiHidden: 'The 24-hour average and AQI are unavailable because the model has a gap.',
+    aqiMissing: (missing, hours) => `The average and AQI are unavailable. Data is missing for ${missing} of 24 hours: ${hours} (Tashkent time).`,
+    whoAbove: percent => `${percent} above the guideline`,
+    whoBelow: percent => `${percent} below the guideline`,
+    whoEqual: 'At the guideline',
+    aqi24Label: '24-hour reference AQI',
     vsYesterday: percent => `Same hour yesterday: ${percent > 0 ? '+' : ''}${percent}%`,
     vsYesterdayNeutral: 'No data for the same hour yesterday.',
     bandLabel: 'PM2.5 scale on US EPA breakpoints, 0–325 µg/m³; the marker is the current estimate',
@@ -224,12 +265,20 @@ const airCopy = {
     shareDone: 'The summary is copied to the clipboard.',
     shareError: 'The link could not be copied.',
     close: 'Close',
-    heroDistrictLabel: 'PM2.5 · district',
-    heroDistrictUnavailable: 'No full 24 hours for this district — the value is hidden (D-42).',
-    heroDistrictSource: name => `${name} district · model at the district center · CAMS · Open-Meteo (coordinates approximate, please verify)`,
+    mean24Label: 'PM2.5 · 24-hour average',
+    heroDistrictUnavailable: 'No estimate for a full 24 hours.',
+    heroDistrictSource: name => `${name} district · CAMS model for the approximate district center · Open-Meteo`,
     devPreview: (value, category) => `Synthetic preview (dev only): PM2.5 ${value} µg/m³ · ${category}. Not actual data: it does not affect advice, Share or notifications.`,
     heroShareText: (name, value, category) => `Tashkent, ${name} district: PM2.5 ${value} µg/m³${category ? ` · ${category}` : ''} · model at the district center · CAMS (Open-Meteo)`,
     categories: { good: 'Good', moderate: 'Moderate', sensitive: 'Unhealthy for sensitive groups', unhealthy: 'Unhealthy', 'very-unhealthy': 'Very unhealthy', hazardous: 'Hazardous' },
+    aqiExplanation: {
+      good: 'Pollution is low and poses very little risk to health.',
+      moderate: 'The air is fine for most people. People who are especially sensitive may feel worse.',
+      sensitive: 'Pollution can affect children, older adults, and people with heart or lung disease more strongly.',
+      unhealthy: 'Even healthy people may feel worse. The effects can be stronger for people who are sensitive to pollution.',
+      'very-unhealthy': 'Everyone faces a much higher chance of feeling unwell.',
+      hazardous: 'Pollution is extremely high and poses a high risk to everyone’s health.',
+    },
   },
 };
 
@@ -238,6 +287,7 @@ function airFormat(locale) {
   return {
     time: new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Tashkent' }).format,
     number: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format,
+    percent: new Intl.NumberFormat(locale, { style: 'percent' }).format,
     relative: (value, unit) => relativeTime.format(value, unit),
   };
 }
@@ -322,30 +372,25 @@ export function Air({ locale, active = true }) {
   const showReading = Number.isFinite(pm25) && pm25 >= 0 && !expired && freshness.state !== 'unknown';
   const history = showReading ? airHistory(data.hourly, currentTime) : null;
   const aqi = history?.aqi ?? null;
-  const who = history?.average != null ? compareToWho(history.average) : null;
-  // Air Stage 2 hero: same city-wide estimate, WHO comparison from 24 completed hours,
-  // past hourly points only; the district preference lives inside the hero (D-45).
-  const whoText = who?.daily
-    ? (who.daily.ratio > 1 ? t.whoAbove(format.number(who.daily.ratio), WHO_PM25_DAILY)
-      : who.daily.ratio < 1 ? t.whoBelow(WHO_PM25_DAILY) : t.whoEqual(WHO_PM25_DAILY))
-    : null;
   const historyValues = history?.values ?? null;
-  const ageText = freshness.ageMinutes === null ? '' : freshness.ageMinutes < 120
-    ? format.relative(-freshness.ageMinutes, 'minute')
-    : format.relative(-Math.floor(freshness.ageMinutes / 60), 'hour');
   // Air Stage 4: shared district/profile state. With a district selected the hero
   // shows that district's own center-model estimate or an explicit unavailable
   // state — city-wide values are never assigned to it (D-45).
   const [district, selectDistrict] = useDistrictPreference();
   const [profile, setProfile] = useState('all');
-  const [districtData, setDistrictData] = useState(null);
+  const districtQuery = useAirDistricts(active);
+  const districtData = districtQuery.result;
   const districtActive = Boolean(district);
   const selectedDistrict = districtActive ? (districtData?.districts ?? []).find(row => row.id === district) ?? null : null;
   const districtReady = Boolean(selectedDistrict?.ok);
   const heroPm25 = districtActive ? (districtReady ? selectedDistrict.mean24 : null) : pm25;
   // The district hero uses strictly its own freshness, gaps and source: a null mean
   // never becomes zero, and a figure older than three hours is hidden (AC-07).
-  const displayFreshness = districtActive && selectedDistrict?.time ? getFreshness(selectedDistrict.time, now) : freshness;
+  const displayTime = districtActive ? (selectedDistrict?.time ?? NaN) : currentTime;
+  const displayFreshness = districtActive ? getFreshness(displayTime, now) : freshness;
+  const missing = ['fresh', 'aging'].includes(displayFreshness.state)
+    ? (districtActive ? selectedDistrict?.missingHours ?? [] : history && !aqi ? missingAirHours(history.values, currentTime) : [])
+    : [];
   const heroShow = districtActive
     ? districtReady && displayFreshness.state !== 'expired' && displayFreshness.state !== 'unknown'
     : showReading;
@@ -353,6 +398,17 @@ export function Air({ locale, active = true }) {
     ? format.relative(-displayFreshness.ageMinutes, 'minute')
     : format.relative(-Math.floor(displayFreshness.ageMinutes / 60), 'hour');
   const districtName = districtActive ? districts.find(d => d[0] === district)?.[districtLabelColumn(locale)] ?? district : null;
+  const heroSource = districtActive ? t.heroDistrictSource(districtName) : t.estimate;
+  const timeText = Number.isFinite(displayTime) ? format.time(displayTime) : null;
+  const displayAqi = districtActive
+    ? (heroShow && selectedDistrict.index !== null ? { index: selectedDistrict.index, category: selectedDistrict.category } : null)
+    : aqi;
+  const mean24 = districtActive ? (heroShow ? heroPm25 : null) : history?.average ?? null;
+  // Match the comparison to the precision shown on the card.
+  const whoDifference = mean24 === null ? 0 : Math.round(mean24 * 10) / 10 - WHO_PM25_DAILY;
+  const whoPercent = format.percent(Math.abs(whoDifference) / WHO_PM25_DAILY);
+  const readingLabel = districtActive ? t.mean24Label
+    : displayFreshness.state === 'fresh' ? t.currentLabel : t.hourlyLabel;
   // Stage 5 CTA: the Sensitive+ highlight uses the actual, non-expired category of
   // the hero's current geography — the selected district's own category or the city
   // card's 24-hour AQI while the city figure is shown.
@@ -367,10 +423,17 @@ export function Air({ locale, active = true }) {
   const chipClass = displayFreshness.state === 'expired' ? 'expired' : displayFreshness.state === 'unknown' ? 'unavailable' : displayFreshness.state;
   const waiting = status === 'loading';
   const failed = status === 'error';
-  const message = waiting ? t.loading : failed ? t.failed : expired ? t.expired
-    : manualSuccess && coolingDown ? t.updated : '';
+  const heroWaiting = districtActive ? districtQuery.status === 'loading' : waiting;
+  const heroFailed = districtActive ? districtQuery.status === 'error' : failed;
+  const heroExpired = displayFreshness.state === 'expired';
+  const heroCoolingDown = !districtActive && coolingDown;
+  const message = heroWaiting ? t.loading : heroFailed ? t.failed : heroExpired ? t.expired
+    : !districtActive && manualSuccess && coolingDown ? t.updated : '';
   const animated = useCountUp(heroShow ? heroPm25 : NaN);
   const vsYesterday = showReading && data ? percentVsYesterday(data.hourly, currentTime, pm25) : null;
+  const topicsFresh = ['fresh', 'aging'].includes(displayFreshness.state);
+  const topicCurrent = topicsFresh ? (districtActive ? selectedDistrict?.value ?? null : showReading ? pm25 : null) : null;
+  const topicChange = topicsFresh ? (districtActive ? selectedDistrict?.change ?? null : vsYesterday) : null;
   const dialogRef = useRef(null);
   const [shareStatus, setShareStatus] = useState('');
   const share = async () => {
@@ -389,60 +452,74 @@ export function Air({ locale, active = true }) {
     <section className="air-hero" id="air" aria-labelledby="air-page-title">
       {/* Stage 6: the data card is first in the DOM, so in the single-column layout
           (≤1200px, 150/200%) it is first visually with the same keyboard order. */}
-      <div className="air-hero-right panel air-panel air-hero-card" aria-busy={waiting}>
+      <div className="air-hero-right panel air-panel air-hero-card" aria-busy={heroWaiting}>
         <div className="air-data">
-          {waiting && !data ? <AirSkeleton /> : (
+          {heroWaiting && !(districtActive ? districtData : data) ? <AirSkeleton /> : (
             <>
               <p className="air-marker">
-                <span className={`air-freshness ${chipClass}`} data-air-freshness={freshness.state}>{chipText}</span>
+                <span className={`air-freshness ${chipClass}`} data-air-freshness={displayFreshness.state}>{chipText}</span>
               </p>
-              {heroShow ? (
-                <>
-                  <p className="air-reading-label">{districtActive ? t.heroDistrictLabel : t.currentLabel}</p>
-                  <p className="reading" id="reading" aria-label={`${format.number(heroPm25)} µg/m³`}>
-                    <span aria-hidden="true">{format.number(animated)}</span> <small>µg/m³</small>
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p className="air-reading-label">{districtActive ? t.heroDistrictLabel : t.currentLabel}</p>
-                  <p className="reading" id="reading">{districtActive ? t.heroDistrictUnavailable : t.noData}</p>
-                </>
-              )}
-              {districtActive && <p className="air-reference">{t.heroDistrictSource(districtName)}</p>}
-              {!districtActive && aqi && (
-                <p className="air-aqi-line">
-                  <span className="air-aqi-chip" data-aqi={aqi.category}
-                    style={{ color: `var(--aqi-${aqi.category})`, borderColor: `var(--aqi-${aqi.category})` }}>{format.number(aqi.index)}</span>
-                  {' '}<span>{t.aqi24Label} · {t.categories[aqi.category]}</span>
+              <div className="air-reading">
+                <p className="air-reading-label">{readingLabel}</p>
+                <p className="reading" id="reading">
+                  {heroShow ? <>
+                    <span className="visually-hidden">{format.number(heroPm25)} {t.unit}</span>
+                    <span aria-hidden="true">{format.number(animated)} <small>{t.unit}</small></span>
+                  </> : districtActive && selectedDistrict && !districtReady ? t.heroDistrictUnavailable : t.noData}
                 </p>
-              )}
-              {!districtActive && !aqi && history && <p className="air-reference air-reference-missing">{t.aqiHidden}</p>}
+                {heroShow && <>
+                  <p className="air-reference"><strong>PM2.5</strong> — {t.particleHelp}</p>
+                  <p className="air-reference"><strong>{t.unit}</strong> — {t.concentrationHelp}</p>
+                </>}
+              </div>
               {!districtActive && <AirBand value={showReading ? pm25 : null} label={t.bandLabel} />}
               {!districtActive && showReading && (
-                <p className="air-who">
+                <p className="air-reference">
                   {vsYesterday === null ? t.vsYesterdayNeutral : t.vsYesterday(vsYesterday)}
                 </p>
               )}
-              {!districtActive && whoText && <p className="air-who">{whoText}</p>}
+              {mean24 !== null && (
+                <div className="air-daily-summary">
+                  {!districtActive && <p>{t.mean24Label}{' · '}<strong>{format.number(mean24)} {t.unit}</strong></p>}
+                  <p className="air-reference">
+                    {t.whoGuideline}{' · '}<strong>{format.number(WHO_PM25_DAILY)} {t.unit}</strong>
+                    {' · '}{whoDifference > 0 ? t.whoAbove(whoPercent) : whoDifference < 0 ? t.whoBelow(whoPercent) : t.whoEqual}
+                  </p>
+                  {displayAqi && <>
+                    <p className="air-aqi-line">
+                      <span className="air-aqi-detail">
+                        <span>{t.aqi24Label}</span>
+                        <strong>{t.categories[displayAqi.category]}</strong>
+                      </span>
+                      <span className="air-aqi-chip" data-aqi={displayAqi.category}
+                        style={{ color: `var(--aqi-${displayAqi.category})`, borderColor: `var(--aqi-${displayAqi.category})` }}>{format.number(displayAqi.index)}</span>
+                    </p>
+                    <p className="air-reference air-aqi-explanation">{t.aqiExplanation[displayAqi.category]}</p>
+                  </>}
+                </div>
+              )}
+              {!districtActive && !aqi && history && missing.length === 0 && <p className="air-reference air-reference-missing">{t.aqiHidden}</p>}
+              {missing.length > 0 && (
+                <p className="air-reference air-reference-missing">
+                  {t.aqiMissing(format.number(missing.length), missing.map(format.time).join('; '))}
+                </p>
+              )}
               {!districtActive && <Sparkline values={historyValues} current={showReading ? pm25 : null} label={t.sparkLabel} />}
             </>
           )}
           <p id="air-source" className="air-source">
-            {districtActive
-              ? t.heroDistrictSource(districtName)
-              : t.estimate}
-            {Number.isFinite(districtActive ? (selectedDistrict?.time ?? NaN) : currentTime) && <><br />{t.timeLabel}{' · '}
-              <time dateTime={new Date(districtActive ? selectedDistrict.time : currentTime).toISOString()}>{format.time(districtActive ? selectedDistrict.time : currentTime)}</time>
+            {heroSource}
+            {timeText && <><br />{t.timeLabel}{' · '}
+              <time dateTime={new Date(displayTime).toISOString()}>{timeText}</time>
             </>}
           </p>
         </div>
         <p id="air-status" className="air-update-status" role="status">
-          {waiting && <span className="air-spinner" aria-hidden="true" />}{message}
+          {heroWaiting && <span className="air-spinner" aria-hidden="true" />}{message}
         </p>
         <div className="actions air-actions">
-          <button type="button" className="button secondary" id="refresh-air" onClick={refresh}
-            aria-disabled={waiting || coolingDown}>{coolingDown ? t.cooldown(cooldown) : failed || expired ? t.retry : t.refresh}</button>
+          <button type="button" className="button secondary" id="refresh-air" onClick={districtActive ? districtQuery.refresh : refresh}
+            aria-disabled={heroWaiting || heroCoolingDown}>{heroCoolingDown ? t.cooldown(cooldown) : heroFailed || heroExpired ? t.retry : t.refresh}</button>
           <button type="button" className="button secondary" onClick={share} aria-disabled={!heroShow}>{t.share}</button>
           <button type="button" className="text-link air-pm-link" onClick={() => dialogRef.current?.showModal()}>{glossary.pmMeaning}</button>
         </div>
@@ -467,23 +544,26 @@ export function Air({ locale, active = true }) {
           profile={profile} onProfile={setProfile} />
       </div>
     </section>
+    <AirTopicCards locale={locale} scope={districtActive ? heroSource : null}
+      time={timeText ? `${t.timeLabel} · ${timeText}` : null}
+      current={topicCurrent} change={topicChange} aqi={topicsFresh ? displayAqi?.index ?? null : null}
+      category={displayAqi ? t.categories[displayAqi.category] : null} />
     <AirStage3 locale={locale} active={active} data={data} currentTime={currentTime}
-      failed={failed} onRetry={() => load(true, false)} />
-    <AirStage4 locale={locale} active={active} district={district} onDistrict={selectDistrict}
-      profile={profile} onProfile={setProfile} onDistrictData={setDistrictData} />
+      status={status} freshness={freshness.state} onRetry={districtActive ? () => load(true) : undefined} />
+    <AirStage4 locale={locale} district={district} onDistrict={selectDistrict}
+      result={districtData} status={districtQuery.status} now={now} onRetry={districtQuery.refresh} />
     <AirStage5 locale={locale} active={active} highlightCategory={highlightCategory} />
     </>
   );
 }
 
-export function Alerts() {
+export function Alerts({ locale, signedIn }) {
   return (
     <>
       <section className="feature" id="alerts">
               <div>
-                <p className="eyebrow" data-t="demo"></p>
-                <h2 data-extra="alerts"></h2>
-                <p data-extra="alertsBody"></p>
+                <h1 tabIndex={-1}>{labels(locale).alerts}</h1>
+                {!signedIn && <p>{labels(locale).sessionRequired}</p>}
               </div>
               <div className="panel alert-panel">
                 <div className="actions" id="alerts-controls" hidden>
@@ -503,79 +583,13 @@ export function Alerts() {
   );
 }
 
-export function Doctors() {
-  return (
-      <section className="panel booking" id="catalog" hidden>
-                <h2 id="booking-title" tabIndex="-1" data-t="demoCatalog"></h2>
-                <p id="booking-status" role="status"></p>
-                <div id="booking-content"></div>
-              </section>
-  );
-}
-
-export function Account({ signedIn, locale }) {
-  return (
-    <>
-      <section className="feature" id="account">
-              <div id="register-intro">
-                <p className="eyebrow" data-t="demo"></p>
-                <p data-t="accountBody"></p>
-              </div>
-              <form className="panel" id="registration">
-                <label htmlFor="name" data-t="name"></label>
-                <input id="name" name="name" required minLength="2" maxLength="40" autoComplete="off" />
-                <label htmlFor="home" data-t="home"></label>
-                <select id="home" name="home" required></select>
-                <button className="button primary" data-t="register"></button>
-              </form>
-              <div className="panel" id="profile" hidden>
-                <form className="profile-places" id="places">
-                  <label htmlFor="saved-home" data-t="home"></label>
-                  <select id="saved-home" required></select>
-                  <label htmlFor="saved-work" data-extra="work"></label>
-                  <select id="saved-work"></select>
-                  <label htmlFor="saved-school" data-extra="school"></label>
-                  <select id="saved-school"></select>
-                  <button className="button primary" data-extra="savePlaces"></button>
-                </form>
-                <div className="text-settings">
-                  <details className="account-text-settings">
-                    <summary>{labels(locale).textSize}</summary>
-                    <label htmlFor="text-size" data-extra="textSize"></label>
-                    <select id="text-size">
-                      {['100', '115', '125', '130', '150', '200'].map(size => <option value={size} key={size}>{size}%</option>)}
-                    </select>
-                    <p data-extra="textSample"></p>
-                  </details>
-                </div>
-                <div className="actions">
-                  <button className="button secondary" id="preferences-button" data-extra="settings" aria-expanded="false" aria-controls="notification-settings"></button>
-                  <button className="button secondary" id="logout" data-t="logout"></button>
-                </div>
-                <form id="notification-settings" hidden>
-                  <label className="check-label"><input id="reminders-on" type="checkbox" /><span data-extra="reminders"></span></label>
-                  <p data-extra="quiet"></p>
-                  <div className="settings-times">
-                    <label><span data-extra="from"></span><input id="quiet-start" type="time" required /></label>
-                    <label><span data-extra="to"></span><input id="quiet-end" type="time" required /></label>
-                  </div>
-                  <button className="button primary" id="save-preferences" data-extra="save"></button>
-                  <p role="status" id="preferences-status"></p>
-                </form>
-                {signedIn && !staticDemo && <PrivacyHistory locale={locale} />}
-              </div>
-              <a className="text-link" href="/account/accessibility">{guideLabels(locale).accessibility}</a>
-      </section>
-    </>
-  );
-}
-
 export function Emergency() {
   return (
     <>
       <section className="emergency" id="sos">
               <div><p className="eyebrow">SOS</p><h1 tabIndex={-1} data-t="sosTitle"></h1></div>
               <div>
+                <p className="sos-intro" data-t="sosIntro"></p>
                 <button className="button primary" id="sos-start" data-t="sosStart"></button>
                 <button className="button secondary" id="sos-cancel" data-t="cancel" hidden></button>
                 <a className="button primary" id="sos-dial" href="tel:112" data-t="dial" hidden></a>
@@ -592,21 +606,5 @@ export function Emergency() {
         <p id="training-status" role="status"></p>
       </section>
     </>
-  );
-}
-
-export function Footer({ locale, page }) {
-  const t = guideLabels(locale);
-  return (
-    <footer className="wrap footer">
-      <HayotBrand locale={locale} />
-      <nav className="footer-links" aria-label={t.help}>
-        <a className="text-link" href="/help" aria-current={page === '/help' ? 'page' : undefined}>{t.help}</a>
-        <a className="text-link" href="/account/accessibility" aria-current={page === '/account/accessibility' ? 'page' : undefined}>{t.accessibility}</a>
-      </nav>
-      {/* Учебная маркировка остаётся смонтированной, но скрывается на /air и /air/sources:
-          на этих маршрутах нет синтетических данных. */}
-      <p data-t="demo" hidden={page === '/air' || page === '/air/sources'}></p>
-    </footer>
   );
 }

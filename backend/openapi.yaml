@@ -169,6 +169,176 @@ paths:
         '400': { $ref: '#/components/responses/Error400' }
         '403': { $ref: '#/components/responses/Error403' }
         '429': { $ref: '#/components/responses/Error429' }
+  /api/v1/auth/telegram/session/:
+    post:
+      operationId: openTelegramBrowserSession
+      summary: Verify Telegram Mini App launch data and open a browser session
+      description: The first verified Telegram identity creates an account. Signed launch data expires after five minutes and can be used once.
+      security: [{ CsrfCookie: [], CsrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [init_data]
+              properties:
+                init_data: { type: string, maxLength: 8192, writeOnly: true }
+      responses:
+        '200':
+          description: Sets the Django session cookie and rotates the CSRF cookie.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user_id, created]
+                properties:
+                  user_id: { type: integer }
+                  created: { type: boolean }
+        '400': { $ref: '#/components/responses/Error400' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { description: Active browser session or launch data already used. }
+        '503': { description: Telegram authentication is unavailable. }
+  /session-bootstrap:
+    get:
+      operationId: webSessionBootstrap
+      summary: Obtain a CSRF cookie and restore the browser session from the web origin
+      description: The local web proxy forwards this route to GET /. The HTTPS presentation reports authenticated directly.
+      security: []
+      responses:
+        '200':
+          description: No-store session metadata and csrftoken cookie.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  authenticated: { type: boolean }
+                  synthetic: { type: boolean }
+                  cabinet_session: { type: string }
+                  offline_account: { type: string }
+  /api/v1/auth/web-registration/:
+    get:
+      operationId: getWebRegistration
+      summary: Return the registration stage belonging to this browser
+      security: [{ Session: [] }, {}]
+      responses:
+        '200': { $ref: '#/components/responses/WebRegistrationState' }
+        '409': { $ref: '#/components/responses/WebAuthConflict' }
+        '503': { $ref: '#/components/responses/WebRegistrationUnavailable' }
+    post:
+      operationId: startWebRegistration
+      summary: Begin or replace browser registration via the separate Telegram bot
+      description: Reserves an attempt without creating an account. Sets a session cookie when needed for browser binding.
+      security: [{ CsrfCookie: [], CsrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [phone, locale]
+              properties:
+                phone: { $ref: '#/components/schemas/WebPhone' }
+                locale: { enum: [ru, uz-Latn, uz-Cyrl, en] }
+      responses:
+        '201': { $ref: '#/components/responses/WebRegistrationState' }
+        '400': { $ref: '#/components/responses/Error400' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { $ref: '#/components/responses/WebAuthConflict' }
+        '429': { $ref: '#/components/responses/WebAuthThrottled' }
+        '503': { $ref: '#/components/responses/WebRegistrationUnavailable' }
+  /api/v1/auth/web-registration/verify/:
+    post:
+      operationId: verifyWebRegistrationCode
+      summary: Consume the Telegram-delivered code and allow password creation
+      security: [{ Session: [], CsrfCookie: [], CsrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [request_id, code]
+              properties:
+                request_id: { type: string, format: uuid }
+                code: { type: string, pattern: '^[0-9]{6}$', writeOnly: true }
+      responses:
+        '200': { $ref: '#/components/responses/WebRegistrationState' }
+        '400': { $ref: '#/components/responses/Error400' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { $ref: '#/components/responses/WebAuthConflict' }
+        '429': { $ref: '#/components/responses/WebAuthThrottled' }
+        '503': { $ref: '#/components/responses/WebRegistrationUnavailable' }
+  /api/v1/auth/web-registration/complete/:
+    post:
+      operationId: completeWebRegistration
+      summary: Create the account and start a Django session
+      security: [{ Session: [], CsrfCookie: [], CsrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [request_id, password]
+              properties:
+                request_id: { type: string, format: uuid }
+                password: { type: string, minLength: 12, maxLength: 4096, writeOnly: true }
+      responses:
+        '201': { $ref: '#/components/responses/WebPatientSession' }
+        '400': { $ref: '#/components/responses/Error400' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { $ref: '#/components/responses/WebAuthConflict' }
+        '503': { $ref: '#/components/responses/WebRegistrationUnavailable' }
+  /api/v1/auth/web-registration/cancel/:
+    post:
+      operationId: cancelWebRegistration
+      summary: Revoke the browser registration and clear its contact and code
+      security: [{ Session: [], CsrfCookie: [], CsrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [request_id]
+              properties:
+                request_id: { type: string, format: uuid }
+      responses:
+        '200': { $ref: '#/components/responses/WebRegistrationState' }
+        '400': { $ref: '#/components/responses/Error400' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { $ref: '#/components/responses/WebAuthConflict' }
+        '503': { $ref: '#/components/responses/WebRegistrationUnavailable' }
+  /api/v1/auth/phone/session/:
+    post:
+      operationId: webPhonePasswordLogin
+      summary: Sign in with a web-registered phone number and password
+      description: Invalid credentials use the same response for unknown numbers and wrong passwords. Patient roles only.
+      security: [{ CsrfCookie: [], CsrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [phone, password]
+              properties:
+                phone: { $ref: '#/components/schemas/WebPhone' }
+                password: { type: string, minLength: 1, maxLength: 4096, writeOnly: true }
+      responses:
+        '200': { $ref: '#/components/responses/WebPatientSession' }
+        '400': { $ref: '#/components/responses/Error400' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { $ref: '#/components/responses/WebAuthConflict' }
+        '429': { $ref: '#/components/responses/WebAuthThrottled' }
   /api/v1/auth/token/revoke/:
     post:
       operationId: revokeRefreshToken
@@ -529,369 +699,6 @@ paths:
         '400': { $ref: '#/components/responses/Error400' }
         '401': { $ref: '#/components/responses/Error401' }
         '403': { $ref: '#/components/responses/Error403' }
-  /api/v1/doctors:
-    get:
-      operationId: listBookingDoctors
-      summary: Find verified doctors in verified clinics
-      description: Date, time and budget filters must match the same available slot. Approximate distance uses a public district reference, with missing distances last.
-      parameters:
-        - { name: specialty, in: query, schema: { type: string } }
-        - { name: district, in: query, schema: { type: string } }
-        - { name: language, in: query, schema: { type: string, enum: [ru, uz-Latn, uz-Cyrl] } }
-        - { $ref: '#/components/parameters/BookingDate' }
-        - { $ref: '#/components/parameters/BookingFrom' }
-        - { $ref: '#/components/parameters/BookingBefore' }
-        - { $ref: '#/components/parameters/BookingBudget' }
-        - name: from_district
-          in: query
-          description: Public reference district for approximate distance, from distance_districts.
-          schema: { type: string }
-        - name: max_distance_km
-          in: query
-          description: Inclusive straight-line radius. Requires from_district.
-          schema: { type: integer, minimum: 1, maximum: 100 }
-      responses:
-        '200':
-          description: Matching entries, up to 100.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [results, distance_origin, distance_districts]
-                properties:
-                  results:
-                    type: array
-                    items: { $ref: '#/components/schemas/CatalogDoctor' }
-                  distance_origin:
-                    type: [object, 'null']
-                    required: [district, source, synthetic]
-                    properties:
-                      district: { type: string }
-                      source: { type: string }
-                      synthetic: { type: boolean }
-                  distance_districts:
-                    type: array
-                    items: { type: string }
-        '400': { $ref: '#/components/responses/Error400' }
-        '401': { $ref: '#/components/responses/Error401' }
-        '403': { $ref: '#/components/responses/Error403' }
-  /api/v1/doctors/{pk}/slots/:
-    parameters:
-      - { $ref: '#/components/parameters/BookingIntegerId' }
-      - { $ref: '#/components/parameters/BookingDate' }
-      - { $ref: '#/components/parameters/BookingFrom' }
-      - { $ref: '#/components/parameters/BookingBefore' }
-      - { $ref: '#/components/parameters/BookingBudget' }
-    get:
-      operationId: listAvailableDoctorSlots
-      summary: Read currently available slots for the next 30 days
-      responses:
-        '200':
-          description: Up to 100 available slots.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/BookingSlots' }
-        '400': { $ref: '#/components/responses/Error400' }
-        '401': { $ref: '#/components/responses/Error401' }
-        '403': { $ref: '#/components/responses/Error403' }
-        '404': { $ref: '#/components/responses/Error404' }
-  /api/v1/slots/{pk}/hold/:
-    parameters:
-      - { $ref: '#/components/parameters/BookingIntegerId' }
-    post:
-      operationId: holdAppointmentSlot
-      summary: Hold a slot for up to ten minutes
-      description: Repeating a hold for the same patient and live slot returns that hold without extending it.
-      responses:
-        '200': { $ref: '#/components/responses/BookingVisit' }
-        '201': { $ref: '#/components/responses/BookingVisit' }
-        '400': { $ref: '#/components/responses/Error400' }
-        '401': { $ref: '#/components/responses/Error401' }
-        '403': { $ref: '#/components/responses/Error403' }
-        '404': { $ref: '#/components/responses/Error404' }
-        '409': { $ref: '#/components/responses/BookingConflict' }
-  /api/v1/appointments/:
-    get:
-      operationId: listPatientAppointments
-      summary: List the signed-in patient's appointment history and holds
-      parameters:
-        - name: X-HayotPlus-Offline-Account
-          in: header
-          description: Optional account stamp from the authenticated web page. A mismatched stamp is rejected before reading any appointments.
-          schema: { type: string, pattern: '^[a-f0-9]{64}$' }
-      responses:
-        '200': { $ref: '#/components/responses/BookingVisits' }
-        '401': { $ref: '#/components/responses/Error401' }
-        '403': { $ref: '#/components/responses/Error403' }
-    post:
-      operationId: confirmAppointmentHold
-      summary: Explicitly confirm the signed-in patient's active hold
-      parameters:
-        - name: Idempotency-Key
-          in: header
-          required: true
-          schema: { type: string, pattern: '^[A-Za-z0-9._-]{1,128}$' }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: false
-              required: [hold_id]
-              properties:
-                hold_id: { type: string, format: uuid }
-      responses:
-        '200': { $ref: '#/components/responses/BookingVisit' }
-        '201': { $ref: '#/components/responses/BookingVisit' }
-        '400': { $ref: '#/components/responses/Error400' }
-        '401': { $ref: '#/components/responses/Error401' }
-        '403': { $ref: '#/components/responses/Error403' }
-        '404': { $ref: '#/components/responses/Error404' }
-        '409': { $ref: '#/components/responses/BookingConflict' }
-  /api/v1/appointments/{pk}/:
-    parameters:
-      - { name: pk, in: path, required: true, schema: { type: string, format: uuid } }
-    patch:
-      operationId: changeAppointment
-      summary: Cancel, reschedule or change operational status
-      description: Patients can cancel or explicitly reschedule their own bookings. Authorized members of the owning clinic can cancel or record arrival, completion or no-show.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: false
-              required: [action]
-              properties:
-                action: { enum: [cancel, reschedule, arrive, complete, no_show] }
-                slot_id: { type: integer, minimum: 1, maximum: 9223372036854775807 }
-                cancellation_reason:
-                  enum: [schedule_changed, service_unavailable, no_longer_needed, other]
-                  description: Optional category for cancellation.
-              if:
-                properties:
-                  action: { const: reschedule }
-              then: { required: [slot_id] }
-              else:
-                not: { required: [slot_id] }
-              allOf:
-                - if:
-                    properties:
-                      action: { const: cancel }
-                  else:
-                    not: { required: [cancellation_reason] }
-      responses:
-        '200': { $ref: '#/components/responses/BookingVisit' }
-        '400': { $ref: '#/components/responses/Error400' }
-        '401': { $ref: '#/components/responses/Error401' }
-        '403': { $ref: '#/components/responses/Error403' }
-        '404': { $ref: '#/components/responses/Error404' }
-        '409': { $ref: '#/components/responses/BookingConflict' }
-  /api/v1/appointments/{pk}/reschedule-offers/:
-    parameters:
-      - { name: pk, in: path, required: true, schema: { type: string, format: uuid } }
-    get:
-      operationId: listClinicOfferSlots
-      summary: List free slots of the appointment's clinic for clinic staff
-      responses:
-        '200':
-          description: Up to 100 free slots in the same clinic within the next 30 days.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/BookingSlots' }
-        '401': { $ref: '#/components/responses/Error401' }
-        '403': { $ref: '#/components/responses/Error403' }
-        '404': { $ref: '#/components/responses/Error404' }
-        '409': { $ref: '#/components/responses/BookingConflict' }
-    post:
-      operationId: proposeClinicReschedule
-      summary: Propose a new slot to the patient
-      description: The clinic can propose a future slot from the same clinic. An offer preserves the original reservation and does not reserve the proposed slot.
-      parameters:
-        - name: Idempotency-Key
-          in: header
-          required: true
-          schema: { type: string, pattern: '^[A-Za-z0-9._-]{1,128}$' }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: false
-              required: [slot_id]
-              properties:
-                slot_id: { type: integer, minimum: 1, maximum: 9223372036854775807 }
-      responses:
-        '200': { $ref: '#/components/responses/RescheduleOffer' }
-        '201': { $ref: '#/components/responses/RescheduleOffer' }
-        '400': { $ref: '#/components/responses/Error400' }
-        '401': { $ref: '#/components/responses/Error401' }
-        '403': { $ref: '#/components/responses/Error403' }
-        '404': { $ref: '#/components/responses/Error404' }
-        '409': { $ref: '#/components/responses/BookingConflict' }
-  /api/v1/appointments/{pk}/reschedule-offers/{offer_id}/:
-    parameters:
-      - { name: pk, in: path, required: true, schema: { type: string, format: uuid } }
-      - { name: offer_id, in: path, required: true, schema: { type: string, format: uuid } }
-    patch:
-      operationId: decideRescheduleOffer
-      summary: Accept, decline or withdraw a proposed appointment time
-      description: The owning patient can accept or decline. Clinic staff can withdraw. Acceptance atomically claims the slot and releases the original. Repeating the same decision for the offer returns the recorded result.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: false
-              required: [action]
-              properties:
-                action: { enum: [accept, decline, withdraw] }
-      responses:
-        '200': { $ref: '#/components/responses/RescheduleOffer' }
-        '400': { $ref: '#/components/responses/Error400' }
-        '401': { $ref: '#/components/responses/Error401' }
-        '403': { $ref: '#/components/responses/Error403' }
-        '404': { $ref: '#/components/responses/Error404' }
-        '409': { $ref: '#/components/responses/BookingConflict' }
-  /api/v1/clinic/slots/:
-    get:
-      operationId: listClinicSlots
-      summary: List slots of the clinic's verified doctors
-      parameters:
-        - { $ref: '#/components/parameters/ClinicScheduleDate' }
-        - { $ref: '#/components/parameters/ClinicSchedulePage' }
-      responses:
-        '200':
-          description: A page of up to 100 upcoming slots and the verified doctor roster within the staff member's clinic scope.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [results, doctors, page, total_pages]
-                properties:
-                  page: { type: integer, minimum: 1 }
-                  total_pages: { type: integer, minimum: 1 }
-                  results:
-                    type: array
-                    items: { $ref: '#/components/schemas/ClinicSlot' }
-                  doctors:
-                    type: array
-                    items: { $ref: '#/components/schemas/BookingDoctor' }
-        '400': { $ref: '#/components/responses/Error400' }
-        '401': { $ref: '#/components/responses/Error401' }
-        '403': { $ref: '#/components/responses/Error403' }
-    post:
-      operationId: createClinicSlot
-      summary: Add a slot for a doctor in the staff member's clinic
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: false
-              required: [doctor_id, starts_at, price_uzs]
-              properties:
-                doctor_id: { type: integer, minimum: 1, maximum: 9223372036854775807 }
-                starts_at: { type: string, format: date-time }
-                price_uzs: { type: integer, minimum: 0, maximum: 2147483647 }
-      responses:
-        '200': { $ref: '#/components/responses/ClinicSlot' }
-        '201': { $ref: '#/components/responses/ClinicSlot' }
-        '400': { $ref: '#/components/responses/Error400' }
-        '401': { $ref: '#/components/responses/Error401' }
-        '403': { $ref: '#/components/responses/Error403' }
-        '404': { $ref: '#/components/responses/Error404' }
-        '409': { $ref: '#/components/responses/BookingConflict' }
-  /api/v1/clinic/slots/{pk}/:
-    patch:
-      operationId: setClinicSlotOpen
-      summary: Open or close a future slot in the current clinic's schedule
-      description: Idempotent. Closing is blocked while the slot is held, booked or has a pending reschedule offer.
-      parameters:
-        - name: pk
-          in: path
-          required: true
-          schema: { type: integer }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: false
-              required: [is_open]
-              properties:
-                is_open: { type: boolean }
-      responses:
-        '200': { $ref: '#/components/responses/ClinicSlot' }
-        '400': { $ref: '#/components/responses/Error400' }
-        '401': { $ref: '#/components/responses/Error401' }
-        '403': { $ref: '#/components/responses/Error403' }
-        '404': { $ref: '#/components/responses/Error404' }
-        '409': { $ref: '#/components/responses/BookingConflict' }
-  /api/v1/clinic/appointments/:
-    get:
-      operationId: listClinicAppointments
-      summary: List operational bookings for the staff member's clinic
-      parameters:
-        - { $ref: '#/components/parameters/ClinicScheduleDate' }
-        - { $ref: '#/components/parameters/ClinicSchedulePage' }
-      responses:
-        '200':
-          description: A page of up to 100 clinic appointments. A date-filtered page is ordered by time, earliest first.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [results, page, total_pages]
-                properties:
-                  page: { type: integer, minimum: 1 }
-                  total_pages: { type: integer, minimum: 1 }
-                  results:
-                    type: array
-                    items: { $ref: '#/components/schemas/BookingVisit' }
-        '400': { $ref: '#/components/responses/Error400' }
-        '401': { $ref: '#/components/responses/Error401' }
-        '403': { $ref: '#/components/responses/Error403' }
-  /api/v1/clinic/appointments/lookup/:
-    post:
-      operationId: findClinicAppointmentByReference
-      summary: Find a booking by the reference shown to its patient
-      description: Returns one appointment within the staff member's clinic scope or an empty list.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [reference]
-              additionalProperties: false
-              properties:
-                reference:
-                  type: string
-                  maxLength: 64
-                  description: Booking reference. Case, spaces and dashes are ignored.
-      responses:
-        '200':
-          description: Matching appointment within the clinic scope, if any.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [results]
-                properties:
-                  results:
-                    type: array
-                    maxItems: 1
-                    items: { $ref: '#/components/schemas/BookingVisit' }
-        '400': { $ref: '#/components/responses/Error400' }
-        '401': { $ref: '#/components/responses/Error401' }
-        '403': { $ref: '#/components/responses/Error403' }
   /api/v1/notifications/preferences/:
     get:
       operationId: getReminderPreferences
@@ -913,53 +720,6 @@ paths:
         '400': { $ref: '#/components/responses/Error400' }
         '401': { $ref: '#/components/responses/Error401' }
         '403': { $ref: '#/components/responses/Error403' }
-  /api/v1/notifications/appointment-reminders/:
-    get:
-      operationId: listDueAppointmentReminders
-      summary: List up to three due reminders for upcoming confirmed appointments
-      responses:
-        '200':
-          description: In-app reminders available today in Tashkent time. The scheduled pass and this endpoint share the same durable delivery IDs and daily budget.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [results]
-                properties:
-                  results:
-                    type: array
-                    maxItems: 3
-                    items:
-                      type: object
-                      required: [id, appointment_id, offset_hours, starts_at, available_at, address, district, synthetic, presented_at]
-                      properties:
-                        id: { type: string, format: uuid }
-                        appointment_id: { type: string, format: uuid }
-                        offset_hours: { type: integer, enum: [2, 24] }
-                        starts_at: { type: string, format: date-time }
-                        available_at: { type: string, format: date-time }
-                        address: { type: string }
-                        district: { type: string, description: Public district code of the appointment clinic }
-                        synthetic: { type: boolean }
-                        presented_at: { type: [string, 'null'], format: date-time }
-        '401': { $ref: '#/components/responses/Error401' }
-        '403': { $ref: '#/components/responses/Error403' }
-  /api/v1/notifications/appointment-reminders/{pk}/presented/:
-    post:
-      operationId: acknowledgeReminderPresentation
-      summary: Acknowledge presentation of the signed-in patient's in-app reminder
-      description: Idempotent. Records when the client first reported presentation in the web inbox.
-      parameters:
-        - name: pk
-          in: path
-          required: true
-          schema: { type: string, format: uuid }
-      responses:
-        '204': { description: Presentation acknowledged }
-        '400': { $ref: '#/components/responses/Error400' }
-        '401': { $ref: '#/components/responses/Error401' }
-        '403': { $ref: '#/components/responses/Error403' }
-        '404': { $ref: '#/components/responses/Error404' }
   /api/v1/notifications/broadcasts/:
     get:
       operationId: listPatientBroadcasts
@@ -996,7 +756,7 @@ paths:
         '403': { $ref: '#/components/responses/Error403' }
   /api/v1/notifications/broadcast-history/{pk}/feedback/:
     parameters:
-      - { $ref: '#/components/parameters/BookingIntegerId' }
+      - { $ref: '#/components/parameters/BroadcastId' }
     put:
       operationId: setPatientBroadcastFeedback
       summary: Set or replace the patient's rating of a visible approved message
@@ -1090,7 +850,7 @@ paths:
         '403': { $ref: '#/components/responses/Error403' }
   /api/v1/ops/broadcasts/{pk}/approve/:
     parameters:
-      - { $ref: '#/components/parameters/BookingIntegerId' }
+      - { $ref: '#/components/parameters/BroadcastId' }
     post:
       operationId: decideOperatorBroadcast
       summary: Approve a draft for the local patient inbox or reject it
@@ -1150,110 +910,6 @@ paths:
                       stations_enabled: { type: boolean }
         '401': { $ref: '#/components/responses/Error401' }
         '403': { $ref: '#/components/responses/Error403' }
-  /api/v1/admin/catalog/:
-    get:
-      operationId: getCatalogReview
-      summary: List clinics and doctors for the catalog moderator
-      responses:
-        '200':
-          description: Up to 100 candidates of each type.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [clinics, doctors]
-                properties:
-                  clinics:
-                    type: array
-                    items:
-                      type: object
-                      required: [id, name, address, district, verified, synthetic, evidence]
-                      properties:
-                        id: { type: integer }
-                        name: { type: string }
-                        address: { type: string }
-                        district: { type: string }
-                        verified: { type: boolean }
-                        synthetic: { type: boolean }
-                        evidence:
-                          anyOf:
-                            - { $ref: '#/components/schemas/CatalogEvidence' }
-                            - { type: 'null' }
-                  doctors:
-                    type: array
-                    items:
-                      type: object
-                      required: [id, name, clinic_id, clinic_name, specialty, languages, synthetic, license_verified, evidence]
-                      properties:
-                        id: { type: integer }
-                        name: { type: string }
-                        clinic_id: { type: integer }
-                        clinic_name: { type: string }
-                        specialty: { type: string }
-                        languages:
-                          type: array
-                          items: { type: string }
-                        synthetic: { type: boolean }
-                        license_verified: { type: boolean }
-                        evidence:
-                          anyOf:
-                            - { $ref: '#/components/schemas/CatalogEvidence' }
-                            - { type: 'null' }
-        '401': { $ref: '#/components/responses/Error401' }
-        '403': { $ref: '#/components/responses/Error403' }
-  /api/v1/admin/catalog/{kind}/:
-    parameters:
-      - { name: kind, in: path, required: true, schema: { type: string, enum: [clinics, doctors] } }
-    post:
-      operationId: createCatalogDraft
-      summary: Create an unpublished clinic or doctor draft
-      description: Send the body for the specified kind. Reuse draft_id with the same details to retry a request.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              oneOf:
-                - { $ref: '#/components/schemas/ClinicDraft' }
-                - { $ref: '#/components/schemas/DoctorDraft' }
-      responses:
-        '200': { $ref: '#/components/responses/CatalogDecision' }
-        '201': { $ref: '#/components/responses/CatalogDecision' }
-        '400': { $ref: '#/components/responses/Error400' }
-        '401': { $ref: '#/components/responses/Error401' }
-        '403': { $ref: '#/components/responses/Error403' }
-        '404': { $ref: '#/components/responses/Error404' }
-        '409':
-          description: The draft identifier is already in use with different details.
-          content:
-            application/problem+json:
-              schema: { $ref: '#/components/schemas/Problem' }
-  /api/v1/admin/catalog/{kind}/{pk}/:
-    parameters:
-      - { name: kind, in: path, required: true, schema: { type: string, enum: [clinics, doctors] } }
-      - { $ref: '#/components/parameters/BookingIntegerId' }
-    patch:
-      operationId: changeCatalogVerification
-      summary: Record or revoke a manual verification decision
-      description: New approvals of working catalog entries require both evidence fields. The reviewer checks the source manually.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [verified]
-              additionalProperties: false
-              properties:
-                verified: { type: boolean }
-                reference: { type: string, minLength: 1, maxLength: 120 }
-                source_url: { type: string, format: uri, maxLength: 400, pattern: '^https://' }
-      responses:
-        '200': { $ref: '#/components/responses/CatalogDecision' }
-        '400': { $ref: '#/components/responses/Error400' }
-        '401': { $ref: '#/components/responses/Error401' }
-        '403': { $ref: '#/components/responses/Error403' }
-        '404': { $ref: '#/components/responses/Error404' }
   /api/v1/reports/health/:
     get:
       operationId: exportOwnMeasurements
@@ -1322,37 +978,7 @@ components:
     CsrfCookie: { type: apiKey, in: cookie, name: csrftoken }
     CsrfHeader: { type: apiKey, in: header, name: X-CSRFToken }
   parameters:
-    ClinicScheduleDate:
-      name: date
-      in: query
-      description: Calendar day in Asia/Tashkent.
-      schema: { type: string, format: date }
-    ClinicSchedulePage:
-      name: page
-      in: query
-      description: Requested page. If it no longer exists, the last page is returned.
-      schema: { type: integer, minimum: 1, default: 1 }
-    BookingDate:
-      name: date
-      in: query
-      description: Calendar date in Asia/Tashkent, within the 30-day search horizon.
-      schema: { type: string, format: date }
-    BookingFrom:
-      name: time_from
-      in: query
-      description: Inclusive start in Asia/Tashkent. Requires date.
-      schema: { type: string, pattern: '^(?:[01][0-9]|2[0-3]):[0-5][0-9]$' }
-    BookingBefore:
-      name: time_before
-      in: query
-      description: Exclusive end in Asia/Tashkent. Requires date.
-      schema: { type: string, pattern: '^(?:[01][0-9]|2[0-3]):[0-5][0-9]$' }
-    BookingBudget:
-      name: max_price_uzs
-      in: query
-      description: Inclusive maximum slot price in UZS.
-      schema: { type: integer, minimum: 0, maximum: 2147483647 }
-    BookingIntegerId: { name: pk, in: path, required: true, schema: { type: integer, minimum: 1, maximum: 9223372036854775807 } }
+    BroadcastId: { name: pk, in: path, required: true, schema: { type: integer, minimum: 1, maximum: 9223372036854775807 } }
     Cursor:
       name: cursor
       in: query
@@ -1368,6 +994,45 @@ components:
     Locale: { name: locale, in: query, schema: { type: string, enum: [ru, uz-Latn, uz-Cyrl], default: ru } }
     District: { name: district, in: query, schema: { type: string, const: tashkent-demo, default: tashkent-demo } }
   responses:
+    WebRegistrationState:
+      description: Current server state for this browser. The Telegram link is present only during the contact and code steps.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [stage, bot, bot_online]
+            properties:
+              stage:
+                enum: [phone, contact, sending, code, delivery_failed, code_expired, password, complete, cancelled, locked, conflict, expired]
+              bot: { type: string }
+              bot_online: { type: boolean, description: Successful polling was observed within the last 90 seconds. }
+              request_id: { type: string, format: uuid }
+              expires_at: { type: string, format: date-time }
+              telegram_url: { type: string, format: uri }
+    WebPatientSession:
+      description: Opens a Django session and rotates sessionid and csrftoken.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [user_id]
+            properties:
+              user_id: { type: integer, minimum: 1 }
+    WebAuthConflict:
+      description: An authenticated session is already open, or the registration cannot advance from its current state.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    WebAuthThrottled:
+      description: An attempt limit was reached.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    WebRegistrationUnavailable:
+      description: The registration bot channel is disabled.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
     Symptom:
       description: Symptom stored for the current patient
       content:
@@ -1378,16 +1043,6 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/MedicalProfile' }
-    CatalogDecision:
-      description: Current verification decision for the catalog record.
-      content:
-        application/json:
-          schema:
-            type: object
-            required: [id, verified]
-            properties:
-              id: { type: integer }
-              verified: { type: boolean }
     SosEvent:
       description: Journal entry for a patient action.
       content:
@@ -1423,47 +1078,6 @@ components:
             allOf:
               - { $ref: '#/components/schemas/PatientPlaces' }
               - { required: [home, work, school] }
-    ClinicSlot:
-      description: Slot in the clinic schedule.
-      content:
-        application/json:
-          schema: { $ref: '#/components/schemas/ClinicSlot' }
-    BookingVisit:
-      description: Updated appointment or hold with the server's current time.
-      content:
-        application/json:
-          schema: { $ref: '#/components/schemas/BookingVisit' }
-    RescheduleOffer:
-      description: The recorded proposal for the patient to consider.
-      content:
-        application/json:
-          schema: { $ref: '#/components/schemas/RescheduleOffer' }
-    BookingVisits:
-      description: Up to 100 appointments or holds.
-      content:
-        application/json:
-          schema:
-            type: object
-            required: [results]
-            properties:
-              results:
-                type: array
-                items: { $ref: '#/components/schemas/BookingVisit' }
-    BookingConflict:
-      description: The requested slot, hold, transition or replay could not be applied.
-      content:
-        application/problem+json:
-          schema:
-            allOf:
-              - { $ref: '#/components/schemas/Problem' }
-              - type: object
-                required: [code, alternatives]
-                properties:
-                  code: { type: string }
-                  alternatives:
-                    type: array
-                    maxItems: 3
-                    items: { $ref: '#/components/schemas/BookingSlot' }
     ReminderPreferences:
       description: Current time and visibility settings for in-app reminders.
       content:
@@ -1505,6 +1119,11 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    WebPhone:
+      type: string
+      description: Uzbekistan number, normalized to 998 and nine digits.
+      minLength: 9
+      maxLength: 24
     BroadcastRating:
       type: object
       additionalProperties: false
@@ -1573,36 +1192,6 @@ components:
           type: array
           maxItems: 6
           items: { type: string, enum: [child, older_adult, pregnancy, asthma, heart, outdoor_work] }
-    ClinicDraft:
-      type: object
-      additionalProperties: false
-      required: [draft_id, name, address, district, synthetic]
-      properties:
-        draft_id: { type: string, format: uuid }
-        name: { type: string, minLength: 1, maxLength: 120 }
-        address: { type: string, minLength: 1, maxLength: 200 }
-        district: { type: string }
-        synthetic: { type: boolean }
-    DoctorDraft:
-      type: object
-      additionalProperties: false
-      required: [draft_id, clinic_id, name, specialty, languages]
-      properties:
-        draft_id: { type: string, format: uuid }
-        clinic_id: { type: integer, minimum: 1, maximum: 9223372036854775807 }
-        name: { type: string, minLength: 1, maxLength: 120 }
-        specialty: { type: string, pattern: '^[-a-zA-Z0-9_]+$', maxLength: 48 }
-        languages:
-          type: array
-          minItems: 1
-          maxItems: 3
-          items: { enum: [ru, uz-Latn, uz-Cyrl] }
-    CatalogEvidence:
-      type: object
-      required: [reference, source_url]
-      properties:
-        reference: { type: string }
-        source_url: { type: string, format: uri }
     BroadcastInput:
       type: object
       additionalProperties: false
@@ -1634,89 +1223,6 @@ components:
         home: { $ref: '#/components/schemas/TashkentDistrictChoice' }
         work: { $ref: '#/components/schemas/TashkentDistrictChoice' }
         school: { $ref: '#/components/schemas/TashkentDistrictChoice' }
-    BookingDoctor:
-      type: object
-      required: [id, name, clinic, address, district, specialty, languages, synthetic]
-      properties:
-        id: { type: integer }
-        name: { type: string }
-        clinic: { type: string }
-        address: { type: string }
-        district: { type: string }
-        specialty: { type: string }
-        languages:
-          type: array
-          items: { type: string }
-        synthetic: { type: boolean }
-    BookingSlot:
-      type: object
-      required: [id, doctor_id, starts_at, price_uzs]
-      properties:
-        id: { type: integer }
-        doctor_id: { type: integer }
-        starts_at: { type: string, format: date-time }
-        price_uzs: { type: integer, minimum: 0 }
-    ClinicSlot:
-      allOf:
-        - { $ref: '#/components/schemas/BookingSlot' }
-        - type: object
-          required: [is_open]
-          properties:
-            is_open: { type: boolean }
-    BookingSlots:
-      type: object
-      required: [results]
-      properties:
-        results:
-          type: array
-          items: { $ref: '#/components/schemas/BookingSlot' }
-    CatalogDoctor:
-      allOf:
-        - { $ref: '#/components/schemas/BookingDoctor' }
-        - type: object
-          required: [distance_km]
-          properties:
-            distance_km:
-              type: [number, 'null']
-              minimum: 0
-              description: Approximate straight-line distance from the public reference, rounded to one decimal.
-    BookingVisit:
-      type: object
-      required: [id, booking_reference, slot_id, doctor, state, starts_at, price_uzs, hold_until, server_now, replacement_id, reschedule_offer, cancellation_reason, cancelled_by]
-      properties:
-        id: { type: string, format: uuid }
-        booking_reference:
-          type: [string, 'null']
-          pattern: '^(?:[A-Z2-7]{4}-){6}[A-Z2-7]{2}$'
-          description: Display reference for the booking. Held and expired slots do not have a display reference.
-        slot_id: { type: integer }
-        doctor: { $ref: '#/components/schemas/BookingDoctor' }
-        state: { enum: [held, confirmed, expired, cancelled, rescheduled, arrived, completed, no_show] }
-        starts_at: { type: string, format: date-time }
-        price_uzs: { type: integer, minimum: 0 }
-        hold_until: { type: string, format: date-time }
-        server_now: { type: string, format: date-time }
-        replacement_id: { type: [string, 'null'], format: uuid }
-        cancellation_reason: { enum: ['', schedule_changed, service_unavailable, no_longer_needed, other] }
-        cancelled_by: { enum: ['', patient, clinic] }
-        reschedule_offer:
-          description: Current offer in appointment lists, when applicable.
-          oneOf:
-            - { $ref: '#/components/schemas/RescheduleOffer' }
-            - { type: 'null' }
-    RescheduleOffer:
-      type: object
-      required: [id, appointment_id, slot_id, doctor, state, starts_at, price_uzs, expires_at, replacement_id]
-      properties:
-        id: { type: string, format: uuid }
-        appointment_id: { type: string, format: uuid }
-        slot_id: { type: integer }
-        doctor: { $ref: '#/components/schemas/BookingDoctor' }
-        state: { enum: [pending, accepted, declined, withdrawn, expired] }
-        starts_at: { type: string, format: date-time }
-        price_uzs: { type: integer, minimum: 0 }
-        expires_at: { type: string, format: date-time }
-        replacement_id: { type: [string, 'null'], format: uuid }
     ReminderPreferences:
       type: object
       additionalProperties: false

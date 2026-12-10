@@ -1,10 +1,49 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { airHistory, outfitBand, pm25ToAqi, temperatureForecast, weatherKind } from '../../clients/web/home-conditions.js';
+import { airHistory, displayedTemperature, outfitBand, pm25ToAqi, precipitationForecast, temperatureForecast, weatherKind } from '../../clients/web/home-conditions.js';
+import { tashkentModelTime } from '../../clients/web/home-environment.js';
 
 const hour = 3_600_000;
 const end = Date.parse('2026-12-02T19:00:00Z');
 const tashkentTime = time => new Date(time + 5 * hour).toISOString().slice(0, 16);
+
+test('model timestamps reject invalid calendar dates and rolled-over clock values', () => {
+  for (const time of ['2026-02-29T12:00', '2026-04-31T00:00', '2026-12-08T24:00', '2026-12-08T00:60']) {
+    assert.ok(Number.isNaN(tashkentModelTime(time)), time);
+  }
+  assert.equal(tashkentModelTime('2028-02-29T00:00'), Date.parse('2028-02-28T19:00:00Z'));
+});
+
+test('temperatures preserve hundredths near zero in each site locale', () => {
+  const values = [-0.51, -0.5, -0.49, -0.01, 0, 0.49, 0.5];
+  assert.deepEqual(values.map(displayedTemperature), values);
+  for (const locale of ['ru', 'uz-Latn', 'uz-Cyrl', 'en']) {
+    const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 2, signDisplay: 'exceptZero' });
+    assert.equal(format.format(displayedTemperature(-0)), '0');
+    assert.match(format.format(displayedTemperature(-0.01)), /^-/);
+  }
+  for (const value of [null, undefined, NaN, Infinity, '0']) assert.equal(displayedTemperature(value), null);
+});
+
+test('remaining-day precipitation peak can occur after the three nearest intervals', () => {
+  const day = '2026-12-02';
+  const midnight = Date.parse('2026-12-02T19:00:00Z');
+  const now = midnight - 3.5 * hour;
+  const forecast = {
+    time: [-3, -2, -1, 0].map(offset => tashkentTime(midnight + offset * hour)),
+    precipitation_probability: [0, 0, 0, 50],
+    weather_code: [0, 0, 0, 71],
+  };
+  const result = precipitationForecast(forecast, now, day);
+  assert.deepEqual(result.intervals.map(({ value }) => value), [0, 0, 0]);
+  assert.deepEqual(result.peak, { end: midnight, value: 50, kind: 'snow' });
+  forecast.precipitation_probability[1] = null;
+  assert.equal(precipitationForecast(forecast, now, day).peak, null);
+  assert.deepEqual(precipitationForecast(forecast, now, day).intervals.map(({ value }) => value), [0, null, 0]);
+  forecast.time.push(forecast.time[0]);
+  forecast.precipitation_probability.push(100);
+  assert.equal(precipitationForecast(forecast, now, day).intervals[0].value, null);
+});
 
 test('PM2.5 AQI brackets include exact boundaries, interpolation and values above 500', () => {
   for (const [value, index, category] of [

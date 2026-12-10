@@ -1,6 +1,7 @@
 from uuid import uuid4
 
 from django.contrib.auth.models import Group, User
+from django.test import override_settings
 from rest_framework.test import APITestCase
 
 from access.models import AuditEvent
@@ -8,6 +9,7 @@ from access.models import AuditEvent
 from .models import CatalogVerification
 
 
+@override_settings(ROOT_URLCONF="appointments.test_urls")
 class CatalogDraftTests(APITestCase):
     catalog = "/api/v1/admin/catalog/"
 

@@ -93,7 +93,7 @@ def consume_otp(*, challenge_id, phone, code):
     invalid = False
     with transaction.atomic():
         identity = PhoneIdentity.objects.select_for_update().filter(phone=phone).first()
-        if identity is None:
+        if identity is None or identity.web_password_enabled:
             raise _invalid_otp()
         challenge = OtpChallenge.objects.select_for_update().filter(pk=challenge_id, identity=identity).first()
         now = timezone.now()

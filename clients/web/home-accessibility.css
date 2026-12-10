@@ -18,13 +18,13 @@
 .skip {
   display: inline-flex;
   align-items: center;
-  min-inline-size: 44px;
-  min-block-size: 44px;
+  min-inline-size: var(--header-control);
+  min-block-size: var(--header-control);
 }
 .header nav a,
 .overview-title a.overview-chip {
-  min-inline-size: 44px;
-  min-block-size: 44px;
+  min-inline-size: var(--header-control);
+  min-block-size: var(--header-control);
 }
 .overview-context a,
 .overview-source,

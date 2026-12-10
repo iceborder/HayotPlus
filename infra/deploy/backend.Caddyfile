@@ -1,0 +1,7 @@
+{$HAYOTPLUS_API_HOST} {
+	encode gzip
+	header Cache-Control "no-store, private"
+	reverse_proxy 127.0.0.1:8041 {
+		header_up X-Forwarded-Proto https
+	}
+}
