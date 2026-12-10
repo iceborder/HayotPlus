@@ -8,6 +8,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_safe
 
+from access.registration_webhook import WEBHOOK_PATH, telegram_registration_webhook
 from access.telegram_auth import telegram_session
 
 from .presentation_urls import status
@@ -91,6 +92,7 @@ urlpatterns = [
     path("api/v1/presentation/", status),
     path("session-bootstrap", bootstrap),
     path("api/v1/auth/telegram/session/", telegram_session),
+    path(WEBHOOK_PATH.lstrip('/'), telegram_registration_webhook),
     path("api/v1/", include("access.web_registration_urls")),
     path("api/v1/logout/", session_logout),
     path("assets/<str:asset>", web),

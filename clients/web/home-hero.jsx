@@ -97,6 +97,9 @@ export function Header({ page, exactPage, locale, textSize, highContrast, onPref
           <a href="/">{t.weather}</a>
           <a href="/today" aria-current={current('/today')}>{t.today}</a>
           {!staticDemo && <a className="header-login" href="/login" aria-current={current('/login')}>{signedIn ? authLabels(locale).account : authLabels(locale).login}</a>}
+          {staticDemo && import.meta.env.VITE_HAYOTPLUS_REGISTRATION_URL && (
+            <a className="header-login" href={import.meta.env.VITE_HAYOTPLUS_REGISTRATION_URL}>{authLabels(locale).register}</a>
+          )}
           <a className="header-sos" href="/sos" aria-current={current('/sos')}><Icon name="warning" />{t.sos}</a>
         </nav>
         <div className="preferences">

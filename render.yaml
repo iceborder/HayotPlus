@@ -8,11 +8,19 @@ services:
     envVars:
       - key: VITE_HAYOTPLUS_STATIC_DEMO
         value: '1'
+      - key: VITE_HAYOTPLUS_REGISTRATION_URL
+        value: https://hayotplus-presentation-api-bof6.onrender.com/register
     headers:
       - path: /sos-worker.js
         name: Cache-Control
         value: no-cache
     routes:
+      - type: redirect
+        source: /register
+        destination: https://hayotplus-presentation-api-bof6.onrender.com/register
+      - type: redirect
+        source: /login
+        destination: https://hayotplus-presentation-api-bof6.onrender.com/login
       - type: rewrite
         source: /*
         destination: /index.html
@@ -21,17 +29,23 @@ services:
     runtime: python
     plan: free
     region: frankfurt
-    rootDir: backend
-    buildCommand: uv sync --locked --no-dev
-    startCommand: uv run --locked --no-dev python -m django migrate --noinput && uv run --locked --no-dev uvicorn hayotplus.asgi:application --host 0.0.0.0 --port "$PORT" --no-proxy-headers --no-access-log
+    rootDir: .
+    buildCommand: npm --prefix clients/web ci && npm --prefix clients/web run build && python -m pip install uv==0.13.6 && uv sync --project backend --locked --no-dev
+    startCommand: cd backend && uv run --locked --no-dev python -m django migrate --noinput && exec uv run --locked --no-dev uvicorn hayotplus.asgi:application --host 0.0.0.0 --port "$PORT" --no-proxy-headers --no-access-log
     healthCheckPath: /healthz
     envVars:
       - key: PYTHON_VERSION
         value: '3.13.5'
-      - key: UV_VERSION
-        value: '0.13.6'
+      - key: NODE_VERSION
+        value: '22.22.3'
       - key: DJANGO_SETTINGS_MODULE
-        value: hayotplus.settings_presentation
+        value: hayotplus.settings_telegram_presentation
+      - key: HAYOTPLUS_REGISTRATION_WEBHOOK
+        value: '1'
+      - key: HAYOTPLUS_REGISTRATION_BOT_USERNAME
+        sync: false
+      - key: HAYOTPLUS_REGISTRATION_BOT_TOKEN
+        sync: false
       - key: HAYOTPLUS_SECRET_KEY
         generateValue: true
       - key: HAYOTPLUS_PRESENTATION_DATABASE_URL
