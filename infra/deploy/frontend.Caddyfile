@@ -1,0 +1,23 @@
+{$HAYOTPLUS_WEB_HOST} {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		Referrer-Policy no-referrer
+	}
+	@bootstrap path /session-bootstrap
+	handle @bootstrap {
+		rewrite * /
+		reverse_proxy https://{$HAYOTPLUS_API_HOST} {
+			header_up Host {$HAYOTPLUS_API_HOST}
+			header_down Cache-Control "no-store, private"
+		}
+	}
+	handle /api/v1/* {
+		reverse_proxy https://{$HAYOTPLUS_API_HOST} {
+			header_up Host {$HAYOTPLUS_API_HOST}
+			header_down Cache-Control "no-store, private"
+		}
+	}
+	handle {
+		reverse_proxy 127.0.0.1:8091
+	}
+}

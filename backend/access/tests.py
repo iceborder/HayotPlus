@@ -26,6 +26,7 @@ class OtpTests(APITestCase):
 
     def setUp(self):
         FakeSmsAdapter.outbox.clear()
+        self.addCleanup(FakeSmsAdapter.outbox.clear)
 
     def request_code(self, phone=None):
         return self.client.post(self.request_url, {"phone": phone or self.phone}, format="json")

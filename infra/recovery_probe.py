@@ -35,6 +35,7 @@ def run(phase, data):
     from django.contrib.auth import get_user_model
     from django.contrib.auth.models import Group
     from django.db import DatabaseError, connection, transaction
+    from django.test import override_settings
     from django.utils import timezone
     from rest_framework.test import APIClient
 
@@ -87,11 +88,12 @@ def run(phase, data):
                                          license_verified=True, languages=["ru"])
         starts_at = timezone.now().replace(microsecond=0) + timedelta(days=1)
         slot = Slot.objects.create(doctor=provider, starts_at=starts_at, price_uzs=85000)
-        hold = client.post(f"/api/v1/slots/{slot.pk}/hold/", {}, format="json")
-        require(hold.status_code == 201, "The source did not hold the booking.")
-        booked = client.post("/api/v1/appointments/", {"hold_id": hold.json()["id"]},
-                             format="json", HTTP_IDEMPOTENCY_KEY="synthetic-recovery-booking")
-        require(booked.status_code == 201, "The source did not confirm the booking.")
+        with override_settings(ROOT_URLCONF="appointments.test_urls"):
+            hold = client.post(f"/api/v1/slots/{slot.pk}/hold/", {}, format="json")
+            require(hold.status_code == 201, "The source did not hold the booking.")
+            booked = client.post("/api/v1/appointments/", {"hold_id": hold.json()["id"]},
+                                 format="json", HTTP_IDEMPOTENCY_KEY="synthetic-recovery-booking")
+            require(booked.status_code == 201, "The source did not confirm the booking.")
         revoke_access(patient, grant.pk)
         return
 

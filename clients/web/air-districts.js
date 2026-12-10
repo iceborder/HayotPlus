@@ -6,10 +6,9 @@
 // A district value is the model at the district center (coordinates are
 // "approximate, please verify" — see AIR_DISTRICT_CENTERS); it is never a station
 // measurement and never the city-wide estimate (D-45, DS-1/2).
-import { AIR_DISTRICT_CENTERS } from './air-hero.jsx';
-import { pm25ToAqi } from './home-conditions.js';
+import { AIR_DISTRICT_CENTERS, percentVsYesterday } from './air-hero.jsx';
+import { airHistory, missingAirHours } from './home-conditions.js';
 import { tashkentModelTime } from './home-environment.js';
-import { windowMean } from './air-pollutants.js';
 
 export const airDistrictsCacheMs = 10 * 60_000;
 export const airDistrictsTimeoutMs = 8_000;
@@ -24,16 +23,21 @@ const airDistrictsUrl = 'https://air-quality-api.open-meteo.com/v1/air-quality?'
 
 function assessEntry(id, entry) {
   const time = tashkentModelTime(entry?.current?.time);
-  const value = Number(entry?.current?.pm2_5);
-  const mean = Number.isFinite(time) ? windowMean(entry?.hourly, 'pm2_5', time, 24) : null;
-  const aqi = mean !== null ? pm25ToAqi(mean) : null;
+  const value = entry?.current?.pm2_5;
+  const history = Number.isFinite(time) ? airHistory(entry?.hourly, time) : null;
+  const mean = history?.average ?? null;
+  const aqi = history?.aqi ?? null;
+  const missingHours = mean === null && Number.isFinite(time)
+    ? missingAirHours(airHistory(entry.hourly, time).values, time) : [];
   return {
     id,
     time: Number.isFinite(time) ? time : null,
     value: Number.isFinite(value) && value >= 0 ? value : null,
+    change: percentVsYesterday(entry?.hourly, time, value),
     mean24: mean,
     category: aqi?.category ?? null,
     index: aqi?.index ?? null,
+    missingHours,
     ok: mean !== null, // a category is claimed only with 24 completed hours (D-42)
   };
 }

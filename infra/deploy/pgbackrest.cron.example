@@ -1,0 +1,2 @@
+17 1 * * 0 postgres pgbackrest --stanza=hayotplus --type=full backup
+17 1 * * 1-6 postgres pgbackrest --stanza=hayotplus --type=diff backup

@@ -15,6 +15,49 @@ class PhoneIdentity(models.Model):
     phone = models.CharField(max_length=12, unique=True)
     created_at = models.DateTimeField(default=timezone.now)
     verified_at = models.DateTimeField(null=True)
+    web_password_enabled = models.BooleanField(default=False)
+
+
+class TelegramIdentity(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    telegram_id = models.PositiveBigIntegerField(unique=True)
+
+
+class WebRegistration(models.Model):
+    class Stage(models.TextChoices):
+        CONTACT = 'contact'
+        SENDING = 'sending'
+        CODE = 'code'
+        DELIVERY_FAILED = 'delivery_failed'
+        PASSWORD = 'password'
+        COMPLETE = 'complete'
+        CANCELLED = 'cancelled'
+        LOCKED = 'locked'
+        CONFLICT = 'conflict'
+
+    id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
+    browser = models.CharField(max_length=64, unique=True)
+    phone = models.CharField(max_length=12)
+    locale = models.CharField(max_length=7)
+    stage = models.CharField(max_length=16, choices=Stage.choices, default=Stage.CONTACT)
+    request_deadline = models.DateTimeField()
+    expires_at = models.DateTimeField(db_index=True)
+    telegram_chat = models.CharField(max_length=64, blank=True, db_index=True)
+    start_message_id = models.PositiveBigIntegerField(default=0)
+    code_hash = models.CharField(max_length=128, blank=True)
+    issued_code_digests = models.JSONField(default=list)
+    issued_at = models.DateTimeField(null=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+
+
+class RegistrationBotUpdate(models.Model):
+    key = models.CharField(max_length=64, primary_key=True)
+    received_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+
+class RegistrationBotHeartbeat(models.Model):
+    username = models.CharField(max_length=32, primary_key=True)
+    polled_at = models.DateTimeField()
 
 
 class OtpChallenge(models.Model):

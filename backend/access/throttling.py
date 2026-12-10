@@ -15,17 +15,17 @@ ADDRESS_LIMIT = 60
 
 
 @transaction.atomic
-def reserve_attempt(scope, subject, limit):
+def reserve_attempt(scope, subject, limit, window=WINDOW):
     key = salted_hmac("hayotplus.auth-throttle." + scope, subject, algorithm="sha256").hexdigest()
     # get_or_create handles competing inserts; the row lock serializes the counter.
     state, _ = AuthAttemptWindow.objects.get_or_create(key=key)
     state = AuthAttemptWindow.objects.select_for_update().get(pk=state.pk)
     now = timezone.now()
-    if state.started_at + WINDOW <= now:
+    if state.started_at + window <= now:
         state.started_at = now
         state.attempts = 0
     if state.attempts >= limit:
-        raise Throttled(wait=max(1, ceil((state.started_at + WINDOW - now).total_seconds())))
+        raise Throttled(wait=max(1, ceil((state.started_at + window - now).total_seconds())))
     state.attempts += 1
     state.save(update_fields=["started_at", "attempts"])
 

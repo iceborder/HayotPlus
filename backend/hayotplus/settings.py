@@ -8,6 +8,9 @@ from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
 
+from .project_env import load_project_env
+
+load_project_env()
 BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.environ["HAYOTPLUS_SECRET_KEY"]
 if len(SECRET_KEY.encode("utf-8")) < 32:
@@ -52,6 +55,14 @@ REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "hayotplus.http.api_exception",
 }
 HAYOTPLUS_SMS_BACKEND = os.environ.get("HAYOTPLUS_SMS_BACKEND", "fake")
+HAYOTPLUS_BOT_TOKEN = os.environ.get("HAYOTPLUS_BOT_TOKEN", "").strip()
+HAYOTPLUS_REGISTRATION_BOT_USERNAME = os.environ.get("HAYOTPLUS_REGISTRATION_BOT_USERNAME", "").strip()
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 12}},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+]
 AIR_WEB_FORECAST_ENABLED = os.environ.get("HAYOTPLUS_AIR_WEB_FORECAST", "0") == "1"
 AIR_WEB_MAP_ENABLED = os.environ.get("HAYOTPLUS_AIR_WEB_MAP", "0") == "1"
 try:

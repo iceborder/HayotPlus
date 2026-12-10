@@ -12,23 +12,7 @@
 }
 .guide-preview p { color: var(--text); }
 
-/* Карточки врачей и записей: ясная иерархия даты/статуса/действия. */
-.booking-item { border-block-end: 1px solid var(--line); padding-block: var(--s2); }
-.booking-item:last-child { border-block-end: none; }
-.visit-date { font-weight: 750; font-variant-numeric: tabular-nums; }
-.visit-state {
-  display: inline-block;
-  padding: 2px var(--s2);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  font-size: .875rem;
-  color: var(--muted);
-}
-.visit-state-confirmed { border-color: var(--gold); color: var(--gold); }
-.visit-actions { margin-block-start: var(--s1); }
-.visit-hold { color: var(--muted); }
-.visit-offer { color: var(--muted); }
-.booking-empty { color: var(--muted); border: 1px dashed var(--line); border-radius: var(--control-radius); padding: var(--s2); }
+/* Карточки врачей и записей сняты вместе с кабинетом и записью. */
 
 /* Выделенная ошибка предупреждений (текст прежний, «Повторить» — рядом). */
 .alerts-error { color: var(--gold); font-weight: 650; }
@@ -44,10 +28,3 @@
 .quick-links { grid-template-columns: repeat(auto-fit, minmax(min(100%, 224px), 1fr)); }
 .quick-links a, .quick-links a strong, .quick-links a span { min-inline-size: 0; max-inline-size: 100%; overflow-wrap: anywhere; }
 .button { white-space: normal; overflow-wrap: anywhere; text-align: center; }
-#booking-title { min-inline-size: 0; max-inline-size: 100%; overflow-wrap: anywhere; }
-.booking-filters { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--s1); }
-.booking-filters label, .booking-filters select, .booking-filters button { min-inline-size: 0; max-inline-size: 100%; }
-.booking-filters select { inline-size: 100%; }
-@media (min-width: 701px) {
-  .booking-filters { grid-template-columns: max-content minmax(0, 1fr) max-content; align-items: center; }
-}

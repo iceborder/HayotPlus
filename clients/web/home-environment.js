@@ -12,9 +12,9 @@ const endpoints = {
   weather: {
     url: 'https://api.open-meteo.com/v1/forecast?' + common
       + '&current=temperature_2m,apparent_temperature,wind_speed_10m,weather_code,relative_humidity_2m,precipitation'
-      + '&hourly=temperature_2m'
+      + '&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code,uv_index'
       + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset'
-      + ',wind_speed_10m_max,precipitation_sum,apparent_temperature_max'
+      + ',wind_speed_10m_max,precipitation_sum,apparent_temperature_max,uv_index_max'
       + '&forecast_days=7&temperature_unit=celsius&wind_speed_unit=kmh',
     metric: 'temperature_2m',
   },
@@ -25,7 +25,10 @@ const pending = new Map();
 
 export function tashkentModelTime(time) {
   if (typeof time !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(time)) return NaN;
-  return Date.parse(time + '+05:00');
+  const timestamp = Date.parse(time + '+05:00');
+  if (!Number.isFinite(timestamp)) return NaN;
+  const local = new Date(timestamp + 5 * 3_600_000).toISOString().slice(0, 16);
+  return local === time ? timestamp : NaN;
 }
 
 export function homeEnvironmentTime(data) {

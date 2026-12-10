@@ -1,10 +1,11 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 
 from .offline import offline_account_stamp
 
 
+@override_settings(ROOT_URLCONF="appointments.test_urls")
 class OfflineAppointmentsTests(TestCase):
     def setUp(self):
         self.browser = Client(REMOTE_ADDR="127.0.0.1")

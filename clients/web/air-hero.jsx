@@ -1,16 +1,11 @@
 // Air Stage 2 — hero of the /air page (D-41…D-45, BR-05, BR-12, AC-07).
-// Left column: districts (local preference only), profile chips, three neutral advice
-// cards and the 56px CTAs. Right column hosts the Stage 1 card. Pure helpers
+// The selector and profile chips sit beside the model summary. Pure helpers
 // (count-up, yesterday comparison, EPA band position) are exported for tests.
-// Advice cards stay neutral until a server-approved rule exists (F-6.2, BR-12);
-// profile selection does not invent personal recommendations (D-45, stage 4).
+// Topic cards show model data while exposure advice awaits an approved rule (D-47).
 import React, { useEffect, useRef, useState } from 'react';
 import { districtLabelColumn, districts } from './districts.js';
-import { pageHref } from './routes.js';
 
-// Approximate district centers for the future district sources (stage 4, OQ-09/10).
-// approximate, please verify — coordinates are rough city-geography estimates,
-// not verified station positions; the estimate itself stays city-wide (D-45).
+// Approximate district centers for CAMS model estimates (D-47, OQ-09/10).
 export const AIR_DISTRICT_CENTERS = {
   bektemir: [41.209, 69.339],
   chilonzor: [41.276, 69.199],
@@ -80,15 +75,19 @@ const airHeroCopy = {
     cityWide: 'Общегородская оценка · модель CAMS · Open-Meteo',
     district: 'Район',
     cityOption: 'Город · все районы',
-    districtNote: 'Выбор района сохраняется в браузере и пока влияет только на будущие районные источники.',
+    districtNote: 'Выбор сохраняется в браузере и меняет модельную оценку в карточке PM2.5.',
     profiles: { all: 'Все', child: 'Ребёнок', asthma: 'Астма', pregnant: 'Беременность', senior: 'Пожилые', athlete: 'Спортсмен' },
     profilesLabel: 'Профиль здоровья (справочно)',
     cardWalk: 'Прогулка',
     cardWindows: 'Проветривание',
     cardMask: 'Маска',
-    cardNeutral: 'Правило ещё не утверждено. Рекомендации появятся после публикации серверного правила.',
+    cardsTitle: 'Данные для трёх ситуаций',
+    cardWalkData: 'Текущая оценка PM2.5',
+    cardWindowsData: 'Изменение PM2.5 к тому же часу вчера',
+    cardMaskData: 'Справочный AQI за 24 часа',
+    cardMissing: 'Данных пока нет',
+    cardsPending: 'Рекомендации для выбранного профиля появятся после утверждения.',
     districtCta: 'Выбрать район',
-    doctor: 'Найти врача',
     method: 'Методика и источники',
     bandLabel: 'Шкала PM2.5 по порогам US EPA, 0–325 µg/m³; маркер — текущая оценка',
     sparkLabel: 'PM2.5 за последние 24 часа модели и текущая точка, без прогноза',
@@ -100,15 +99,19 @@ const airHeroCopy = {
     cityWide: 'Shahar bo‘yicha baho · CAMS modeli · Open-Meteo',
     district: 'Tuman',
     cityOption: 'Shahar · barcha tumanlar',
-    districtNote: 'Tuman tanlovi brauzerda saqlanadi va hozir faqat kelajakdagi tuman manbalariga ta’sir qiladi.',
+    districtNote: 'Tanlov brauzerda saqlanadi va PM2.5 kartasidagi model bahosini o‘zgartiradi.',
     profiles: { all: 'Barchasi', child: 'Bola', asthma: 'Astma', pregnant: 'Homiladorlik', senior: 'Keksalari', athlete: 'Sportchi' },
     profilesLabel: 'Salomatlik profili (ma’lumot uchun)',
     cardWalk: 'Sayr',
-    cardWindows: 'Ishitish',
+    cardWindows: 'Shamollatish',
     cardMask: 'Niqob',
-    cardNeutral: 'Qoida hali tasdiqlanmagan. Tavsiyalar server qoidasi e’lon qilingach paydo bo‘ladi.',
+    cardsTitle: 'Uch holat uchun ma’lumot',
+    cardWalkData: 'Joriy PM2.5 bahosi',
+    cardWindowsData: 'PM2.5 kechagi shu soatga nisbatan',
+    cardMaskData: '24 soatlik ma’lumotnoma AQI',
+    cardMissing: 'Hozircha ma’lumot yo‘q',
+    cardsPending: 'Tanlangan profil bo‘yicha tavsiyalar tasdiqlangach paydo bo‘ladi.',
     districtCta: 'Tumanni tanlash',
-    doctor: 'Shifokor topish',
     method: 'Metodika va manbalar',
     bandLabel: 'US EPA chegara nuqtalari bo‘yicha PM2.5 shkalasi, 0–325 µg/m³; belgi — joriy baho',
     sparkLabel: 'Modelning oxirgi 24 soatlik PM2.5 va joriy nuqta, prognozsiz',
@@ -120,15 +123,19 @@ const airHeroCopy = {
     cityWide: 'Шаҳар бўйича баҳо · CAMS модели · Open-Meteo',
     district: 'Туман',
     cityOption: 'Шаҳар · барча туманлар',
-    districtNote: 'Туман танлови браузерда сақланади ва ҳозир фақат келажаги туман манбаларига таъсир қилади.',
+    districtNote: 'Танлов браузерда сақланади ва PM2.5 карточкасидаги модель баҳосини ўзгартиради.',
     profiles: { all: 'Ҳаммаси', child: 'Бола', asthma: 'Астма', pregnant: 'Ҳомиладорлик', senior: 'Кексалар', athlete: 'Спортчи' },
     profilesLabel: 'Саломатлик профили (маълумот учун)',
     cardWalk: 'Сайр',
-    cardWindows: 'Ишитиш',
+    cardWindows: 'Шамоллатиш',
     cardMask: 'Ниқоб',
-    cardNeutral: 'Қоида ҳали тасдиқланмаган. Тавсиялар сервер қоидаси эълон қилингач пайдо бўлади.',
+    cardsTitle: 'Уч ҳолат учун маълумот',
+    cardWalkData: 'Жорий PM2.5 баҳоси',
+    cardWindowsData: 'PM2.5 кечаги шу соатга нисбатан',
+    cardMaskData: '24 соатлик маълумотнома AQI',
+    cardMissing: 'Ҳозирча маълумот йўқ',
+    cardsPending: 'Танланган профиль бўйича тавсиялар тасдиқлангач пайдо бўлади.',
     districtCta: 'Туманни танлаш',
-    doctor: 'Шифокор топиш',
     method: 'Методика ва манбалар',
     bandLabel: 'US EPA чегара нуқталари бўйича PM2.5 шкаласи, 0–325 µg/m³; белги — жорий баҳо',
     sparkLabel: 'Моделнинг охирги 24 соатлик PM2.5 ва жорий нуқта, прогнозсиз',
@@ -140,15 +147,19 @@ const airHeroCopy = {
     cityWide: 'City-wide estimate · CAMS model · Open-Meteo',
     district: 'District',
     cityOption: 'City · all districts',
-    districtNote: 'The district choice is stored in the browser and so far affects only future district sources.',
+    districtNote: 'Your choice is saved in this browser and changes the model estimate in the PM2.5 card.',
     profiles: { all: 'Everyone', child: 'Child', asthma: 'Asthma', pregnant: 'Pregnancy', senior: 'Seniors', athlete: 'Athlete' },
     profilesLabel: 'Health profile (reference)',
     cardWalk: 'Walk',
     cardWindows: 'Ventilation',
     cardMask: 'Mask',
-    cardNeutral: 'The rule is not approved yet. Recommendations appear once the server rule is published.',
+    cardsTitle: 'Air data for three situations',
+    cardWalkData: 'Current PM2.5 estimate',
+    cardWindowsData: 'PM2.5 change from the same hour yesterday',
+    cardMaskData: '24-hour reference AQI',
+    cardMissing: 'No data yet',
+    cardsPending: 'Recommendations for the selected profile will appear once approved.',
     districtCta: 'Choose district',
-    doctor: 'Find a doctor',
     method: 'Method and sources',
     bandLabel: 'PM2.5 scale on US EPA breakpoints, 0–325 µg/m³; the marker is the current estimate',
     sparkLabel: 'PM2.5 of the model’s last 24 hours and the current point, no forecast',
@@ -189,6 +200,7 @@ export function AirBand({ value, label }) {
         {AIR_BAND_TICKS.map(tick => (
           <span key={tick} style={{ insetInlineStart: `${tick / AIR_BAND_STOPS.at(-1) * 100}%` }}>{tick}</span>
         ))}
+        <span className="air-band-end">{AIR_BAND_STOPS.at(-1)}</span>
       </div>
     </div>
   );
@@ -228,7 +240,6 @@ export function ProfileChips({ locale, profile, onProfile }) {
 
 export function AirHeroAside({ locale, district, onDistrict, profile, onProfile }) {
   const t = airHeroCopy[locale] ?? airHeroCopy.ru;
-  const selectDistrict = onDistrict;
 
   // The CTA leads to the districts section itself: it scrolls to and focuses the
   // section heading instead of the select (stage 4 acceptance).
@@ -237,33 +248,52 @@ export function AirHeroAside({ locale, district, onDistrict, profile, onProfile 
     heading?.scrollIntoView({ block: 'start' });
     heading?.focus({ preventScroll: true });
   };
-  const cards = [['walk', t.cardWalk], ['window', t.cardWindows], ['mask', t.cardMask]];
 
   return (
     <div className="air-hero-aside">
       <label className="air-hero-district">
-        <span>{t.district}</span>
-        <select id="air-district-select" value={district} onChange={event => selectDistrict(event.target.value)}>
+        <span id="air-district-label">{t.district}</span>
+        <select id="air-district-select" aria-labelledby="air-district-label" aria-describedby="air-district-note"
+          value={district} onChange={event => onDistrict(event.target.value)}>
           <option value="">{t.cityOption}</option>
           {districts.map(row => <option value={row[0]} key={row[0]}>{row[districtLabelColumn(locale)]}</option>)}
         </select>
-        <small>{t.districtNote}</small>
+        <small id="air-district-note">{t.districtNote}</small>
       </label>
       <ProfileChips locale={locale} profile={profile} onProfile={onProfile} />
-      <ul className="air-advice-cards">
-        {cards.map(([icon, title]) => (
-          <li key={icon} className="air-advice-card">
-            <CardIcon name={icon} label={title} />
-            <strong>{title}</strong>
-            <p>{t.cardNeutral}</p>
-          </li>
-        ))}
-      </ul>
       <div className="air-hero-ctas">
         <button type="button" className="button primary air-cta" onClick={focusDistrict}>{t.districtCta}</button>
-        <a className="button secondary air-cta" href={pageHref('/doctors')}>{t.doctor}</a>
         <a className="button secondary air-cta" href="#air-methods-title">{t.method}</a>
       </div>
     </div>
+  );
+}
+
+export function AirTopicCards({ locale, scope, time, current, change, aqi, category }) {
+  const t = airHeroCopy[locale] ?? airHeroCopy.ru;
+  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+  const percent = new Intl.NumberFormat(locale, { style: 'percent', signDisplay: 'exceptZero' });
+  const cards = [
+    ['walk', t.cardWalk, t.cardWalkData, current !== null ? `${number.format(current)} µg/m³` : null],
+    ['window', t.cardWindows, t.cardWindowsData, change !== null ? percent.format(change / 100) : null],
+    ['mask', t.cardMask, t.cardMaskData, aqi !== null && category ? `${number.format(aqi)} · ${category}` : null],
+  ];
+
+  return (
+    <section className="air-stage4" aria-labelledby="air-topic-title">
+      <h2 id="air-topic-title">{t.cardsTitle}</h2>
+      <p className="air-reference">{scope ?? t.cityWide}{time && <> · {time}</>}</p>
+      <ul className="air-advice-cards">
+        {cards.map(([icon, title, label, value]) => (
+          <li key={icon} className="air-advice-card">
+            <CardIcon name={icon} label={title} />
+            <h3>{title}</h3>
+            <p>{label}</p>
+            <strong>{value ?? t.cardMissing}</strong>
+          </li>
+        ))}
+      </ul>
+      <p className="air-reference">{t.cardsPending}</p>
+    </section>
   );
 }

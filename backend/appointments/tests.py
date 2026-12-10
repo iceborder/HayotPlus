@@ -10,7 +10,7 @@ from django.contrib.auth.models import Group, User
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import connection, connections
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -65,6 +65,7 @@ def propose(client, appointment_id, slot, key):
     return client.post(appointment_offers(appointment_id), {"slot_id": slot.pk}, format="json", HTTP_IDEMPOTENCY_KEY=key)
 
 
+@override_settings(ROOT_URLCONF="appointments.test_urls")
 class BookingTests(TestCase):
     def setUp(self):
         self.patient, self.other, self.clinic, self.doctor, self.slots = fixture()
@@ -350,6 +351,7 @@ class BookingTests(TestCase):
         self.assertCountEqual(actions, ["revoke", "approve"])
 
 
+@override_settings(ROOT_URLCONF="appointments.test_urls")
 class RescheduleOfferTests(TestCase):
     def setUp(self):
         patient, other, clinic, _, self.slots = fixture("offer")
@@ -443,6 +445,7 @@ class RescheduleOfferTests(TestCase):
 
 
 @skipUnless(connection.vendor == "postgresql", "Requires PostgreSQL row locks.")
+@override_settings(ROOT_URLCONF="appointments.test_urls")
 class ConcurrentBookingTests(SimpleTestCase):
     # Committed fixtures are visible to both threads. The test database is dropped
     # at teardown because the append-only audit trigger intentionally prevents flush.

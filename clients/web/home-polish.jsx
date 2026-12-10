@@ -1,7 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { districtLabelColumn, districts } from './districts.js';
 import { OverviewIcon } from './home-overview-charts.jsx';
-import { pageHref } from './routes.js';
 import { homePolishCopy } from './home-polish-copy.js';
 import { readAlertLedger, selectForegroundAlert, writeAlertLedger } from './home-broadcast-alerts.js';
 
@@ -10,7 +9,7 @@ const profileIds = ['child', 'asthma', 'pregnant', 'senior'];
 const shortcuts = [
   ['air', '/air', 'air'],
   ['warnings', '/alerts', 'warning'],
-  ['appointments', '/appointments', 'calendar'],
+  ['today', '/today', 'calendar'],
 ];
 
 export function useDistrictPreference() {
@@ -73,7 +72,7 @@ export function HomeShortcuts({ locale }) {
     <section className="home-shortcuts wrap">
       <nav className="home-shortcut-grid" id="quick-links" aria-label={t.browse}>
         {shortcuts.map(([key, route, icon]) => (
-          <a className="home-shortcut" key={key} href={pageHref(route)} id={key === 'appointments' ? 'quick-visits' : undefined}>
+          <a className="home-shortcut" key={key} href={route}>
             <OverviewIcon name={icon} className="home-shortcut-icon" />
             <span className="home-shortcut-copy"><strong>{t[key][0]}</strong><span>{t[key][1]}</span></span>
             <span className="home-shortcut-arrow" aria-hidden="true">{t.open}<OverviewIcon name="arrow" /></span>
@@ -118,7 +117,7 @@ export function useApprovedNotifications({ active, session, alerts, now, locale 
         const notice = new Notification(t.notification, {
           body: update.alert.original_text, tag: 'hayot-broadcast-' + update.alert.id, lang: locale,
         });
-        notice.onclick = () => { window.focus(); window.location.assign(pageHref('/alerts')); };
+        notice.onclick = () => { window.focus(); window.location.assign('/alerts'); };
         memory.current = update.nextLedger;
         writeAlertLedger(update.nextLedger);
       } catch {
@@ -155,16 +154,14 @@ export function useApprovedNotifications({ active, session, alerts, now, locale 
   return { enabled, status, toggle };
 }
 
-export function AirNotificationControls({ locale, session, notification }) {
+export function AirNotificationControls({ locale, notification }) {
   const t = homePolishCopy[locale] ?? homePolishCopy.ru;
   return (
     <div className="overview-notify">
-      {session || notification.enabled
-        ? <button type="button" className="button secondary" disabled={notification.status === 'asking'} onClick={notification.toggle}>
-          {notification.enabled ? t.disable : t.enable}
-        </button>
-        : <a className="button secondary" href="/account">{t.enable}</a>}
-      <p>{session ? t.details : t.signIn}</p>
+      <button type="button" className="button secondary" disabled={notification.status === 'asking'} onClick={notification.toggle}>
+        {notification.enabled ? t.disable : t.enable}
+      </button>
+      <p>{t.details}</p>
       {notification.status && <p role="status">{t[notification.status]}</p>}
     </div>
   );

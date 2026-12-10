@@ -5,7 +5,7 @@
 // levels (24 h: NO₂ 25, SO₂ 40, CO 4 mg/m³ = 4000 µg/m³; 8 h rolling: O₃ 100 µg/m³).
 // The Stage 1 feed carries hourly series only for PM2.5/PM10, so the other pollutants
 // stay neutral (current hour value, no invented category). Gaps are never filled.
-import { pm25ToAqi } from './home-conditions.js';
+import { airHistory } from './home-conditions.js';
 
 export const WHO_GUIDELINES = { nitrogen_dioxide: 25, ozone: 100, sulphur_dioxide: 40, carbon_monoxide: 4000 };
 
@@ -44,8 +44,8 @@ export function ozone8hMean(hourly, currentTime) {
 export function pollutantAssessment(id, hourly, currentTime, current) {
   const guideline = WHO_GUIDELINES[id];
   if (id === 'pm2_5') {
-    const mean = windowMean(hourly, 'pm2_5', currentTime, 24);
-    return { mean, value: mean, averaging: mean === null ? 'unavailable' : 'mean24', category: mean === null ? null : pm25ToAqi(mean).category, band: pollutantBand('pm2_5') };
+    const { average: mean, aqi } = airHistory(hourly, currentTime);
+    return { mean, value: mean, averaging: mean === null ? 'unavailable' : 'mean24', category: aqi?.category ?? null, band: pollutantBand('pm2_5') };
   }
   if (id === 'pm10') {
     const mean = windowMean(hourly, 'pm10', currentTime, 24);

@@ -1,0 +1,26 @@
+{
+  "starts": [0, 8, 13, 19],
+  "duration": 26,
+  "titles": {
+    "ru": [
+      { "heading": ["Добро пожаловать в\u00a0стартап ", "HayotPlus", "."], "body": "Мы делаем данные о\u00a0воздухе и\u00a0погоде понятнее, чтобы вам было проще планировать день." },
+      { "heading": ["", "Ташкент", " и его ", "12 районов", ""], "body": "Проверяйте качество воздуха и прогноз погоды там, где живёте, работаете и гуляете." },
+      { "heading": ["Ваше здоровье важнее всего."], "body": "Берегите себя, прислушивайтесь к\u00a0самочувствию и\u00a0находите время для\u00a0заботы о\u00a0себе каждый день." }
+    ],
+    "uz-Latn": [
+      { "heading": ["", "HayotPlus", " startapiga xush kelibsiz."], "body": "Kuningizni rejalash osonroq bo‘lishi uchun havo va ob-havo ma’lumotlarini tushunarli qilib ko‘rsatamiz." },
+      { "heading": ["", "Toshkent", " va uning ", "12 tumani", ""], "body": "Yashaydigan, ishlaydigan va sayr qiladigan joylaringizdagi havo sifati hamda ob-havo prognozini tekshiring." },
+      { "heading": ["Salomatligingiz hamma narsadan muhim."], "body": "O‘zingizni asrang, holatingizga quloq tuting va har kuni o‘zingizga g‘amxo‘rlik qilish uchun vaqt toping." }
+    ],
+    "uz-Cyrl": [
+      { "heading": ["", "HayotPlus", " стартапига хуш келибсиз."], "body": "Кунингизни режалаш осонроқ бўлиши учун ҳаво ва об-ҳаво маълумотларини тушунарли қилиб кўрсатамиз." },
+      { "heading": ["", "Тошкент", " ва унинг ", "12 тумани", ""], "body": "Яшайдиган, ишлайдиган ва сайр қиладиган жойларингиздаги ҳаво сифати ҳамда об-ҳаво прогнозини текширинг." },
+      { "heading": ["Саломатлигингиз ҳамма нарсадан муҳим."], "body": "Ўзингизни асранг, ҳолатингизга қулоқ тутинг ва ҳар куни ўзингизга ғамхўрлик қилиш учун вақт топинг." }
+    ],
+    "en": [
+      { "heading": ["Welcome to the ", "HayotPlus", " startup."], "body": "We make air quality and weather information easier to understand so you can plan your day." },
+      { "heading": ["", "Tashkent", " and its ", "12 districts", ""], "body": "Check air quality and the weather forecast where you live, work and spend time outdoors." },
+      { "heading": ["Your health matters most."], "body": "Take care of yourself, notice how you feel, and make time for your wellbeing every day." }
+    ]
+  }
+}
