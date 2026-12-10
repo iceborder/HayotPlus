@@ -75,7 +75,8 @@ const airCopy = {
     currentLabel: 'PM2.5 за текущий час',
     hourlyLabel: 'Почасовая оценка PM2.5',
     unit: 'мкг/м³',
-    concentrationHelp: 'Мкг/м³ — микрограммы мелких частиц в кубометре воздуха. Чем выше число, тем больше частиц в воздухе.',
+    particleHelp: 'мелкие частицы в воздухе размером до 2,5 микрометра, например частицы дыма.',
+    concentrationHelp: 'масса этих частиц в одном кубометре воздуха. Один микрограмм (мкг) — миллионная доля грамма.',
     whoGuideline: 'Ориентир ВОЗ за 24 часа',
     timeLabel: 'Время оценки по Ташкенту',
     estimate: 'Модельная оценка · Open-Meteo · CAMS',
@@ -127,7 +128,8 @@ const airCopy = {
     currentLabel: 'Joriy soatdagi PM2.5',
     hourlyLabel: 'PM2.5 ning soatlik bahosi',
     unit: 'µg/m³',
-    concentrationHelp: 'µg/m³ — bir kub metr havodagi mayda zarrachalar massasi mikrogrammlarda. Son qancha katta bo‘lsa, havoda zarrachalar shuncha ko‘p.',
+    particleHelp: 'havodagi o‘lchami 2,5 mikrometrgacha bo‘lgan mayda zarrachalar, masalan, tutun zarrachalari.',
+    concentrationHelp: 'bir kub metr havodagi shu zarrachalarning massasi. Bir mikrogramm (µg) — grammning milliondan bir qismi.',
     whoGuideline: 'JSSTning 24 soatlik tavsiya qiymati',
     timeLabel: 'Baholash vaqti, Toshkent',
     estimate: 'Model bahosi · Open-Meteo · CAMS',
@@ -179,7 +181,8 @@ const airCopy = {
     currentLabel: 'Жорий соатдаги PM2.5',
     hourlyLabel: 'PM2.5 нинг соатлик баҳоси',
     unit: 'µg/m³',
-    concentrationHelp: 'µg/m³ — бир куб метр ҳаводаги майда заррачалар массаси микрограммларда. Сон қанча катта бўлса, ҳавода заррачалар шунча кўп.',
+    particleHelp: 'ҳаводаги ўлчами 2,5 микрометргача бўлган майда заррачалар, масалан, тутун заррачалари.',
+    concentrationHelp: 'бир куб метр ҳаводаги шу заррачаларнинг массаси. Бир микрограмм (µg) — граммнинг миллиондан бир қисми.',
     whoGuideline: 'ЖССТнинг 24 соатлик тавсия қиймати',
     timeLabel: 'Баҳолаш вақти, Тошкент',
     estimate: 'Модель баҳоси · Open-Meteo · CAMS',
@@ -231,7 +234,8 @@ const airCopy = {
     currentLabel: 'PM2.5 for the current hour',
     hourlyLabel: 'Hourly PM2.5 estimate',
     unit: 'µg/m³',
-    concentrationHelp: 'µg/m³ means micrograms of fine particles per cubic metre of air. Higher numbers mean more particles in the air.',
+    particleHelp: 'fine airborne particles up to 2.5 micrometres across, such as particles from smoke.',
+    concentrationHelp: 'the mass of these particles in one cubic metre of air. One microgram (µg) is one millionth of a gram.',
     whoGuideline: 'WHO 24-hour guideline',
     timeLabel: 'Estimate valid at, Tashkent time',
     estimate: 'Model estimate · Open-Meteo · CAMS',
@@ -463,7 +467,10 @@ export function Air({ locale, active = true }) {
                     <span aria-hidden="true">{format.number(animated)} <small>{t.unit}</small></span>
                   </> : districtActive && selectedDistrict && !districtReady ? t.heroDistrictUnavailable : t.noData}
                 </p>
-                {heroShow && <p className="air-reference">{t.concentrationHelp}</p>}
+                {heroShow && <>
+                  <p className="air-reference"><strong>PM2.5</strong> — {t.particleHelp}</p>
+                  <p className="air-reference"><strong>{t.unit}</strong> — {t.concentrationHelp}</p>
+                </>}
               </div>
               {!districtActive && <AirBand value={showReading ? pm25 : null} label={t.bandLabel} />}
               {!districtActive && showReading && (
