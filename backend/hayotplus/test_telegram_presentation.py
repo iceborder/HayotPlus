@@ -28,6 +28,9 @@ class TelegramPresentationTests(TestCase):
             (root / "index.html").write_text("<main>HayotPlus</main>", encoding="utf-8")
             (root / "assets" / "index-example.js").write_text("void 0", encoding="utf-8")
             (root / "assets" / "nature-example.mp4").write_bytes(b"1234567890")
+            for name in ("login", "register", "sos", "geomagnetic", "today", "alerts", "accessibility"):
+                (root / name).mkdir()
+                (root / name / "index.html").write_text(name, encoding="utf-8")
             with self.settings(TELEGRAM_PRESENTATION_DIST=root, MIDDLEWARE=[]):
                 for route in ("/", "/login", "/register", "/sos", "/geomagnetic"):
                     with closing(self.client.get(route)) as response:
@@ -35,6 +38,12 @@ class TelegramPresentationTests(TestCase):
                         self.assertIn("no-cache", response["Cache-Control"])
                         self.assertIn("https://telegram.org", response["Content-Security-Policy"])
                         self.assertIn("https://services.swpc.noaa.gov", response["Content-Security-Policy"])
+                for method in (self.client.get, self.client.head):
+                    with closing(method("/qa-missing")) as missing:
+                        self.assertEqual(missing.status_code, 404)
+                        self.assertEqual(missing["Content-Type"], "text/html")
+                with closing(self.client.get("/account?tab=alerts")) as alias:
+                    self.assertEqual(b"".join(alias.streaming_content), b"alerts")
                 with closing(self.client.get("/assets/index-example.js")) as response:
                     self.assertEqual(response.status_code, 200)
                     self.assertIn("immutable", response["Cache-Control"])
