@@ -22,6 +22,7 @@
   z-index: -1;
   inset: 0;
   perspective: 48rem;
+  perspective-origin: center top;
   pointer-events: none;
 }
 
@@ -43,7 +44,7 @@
 .today-rings {
   position: absolute;
   inset-inline-start: max(22%, 2rem);
-  inset-block-start: 1%;
+  inset-block-start: var(--s2);
   inline-size: clamp(25rem, 68vw, 62rem);
   aspect-ratio: 2 / 1;
   transform: rotateX(48deg) rotateZ(-18deg);
@@ -127,6 +128,11 @@
 .today-card p { margin: 0; }
 .today-card p + p { margin-top: var(--s1); }
 .today-card-content { flex: 1; }
+@media (max-width: 48rem) {
+  /* Keep the next mobile card below the loading, retry and forecast controls. */
+  .today-card[data-topic='outfit'] .today-card-content { min-block-size: 19rem; }
+  .today-card[data-topic='air'] .today-card-content { min-block-size: 16rem; }
+}
 .today-value {
   font: 800 clamp(2rem, 1rem + 3vi, 3.5rem)/1.03 var(--sans);
   letter-spacing: -.05em;

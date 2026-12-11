@@ -57,6 +57,7 @@ REST_FRAMEWORK = {
 HAYOTPLUS_SMS_BACKEND = os.environ.get("HAYOTPLUS_SMS_BACKEND", "fake")
 HAYOTPLUS_BOT_TOKEN = os.environ.get("HAYOTPLUS_BOT_TOKEN", "").strip()
 HAYOTPLUS_REGISTRATION_BOT_USERNAME = os.environ.get("HAYOTPLUS_REGISTRATION_BOT_USERNAME", "").strip()
+HAYOTPLUS_REGISTRATION_WEBHOOK = os.environ.get("HAYOTPLUS_REGISTRATION_WEBHOOK", "0") == "1"
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 12}},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},

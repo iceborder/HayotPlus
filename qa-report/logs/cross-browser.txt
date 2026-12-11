@@ -1,0 +1,31 @@
+GET session-bootstrap n=50 sequential p50/p95 ms 2.75 5.49
+firefox BrowserType.launch: Failed to launch the browser process.
+Browser logs:
+
+<launching> C:\Users\ismoi\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe -no-remote -headless -profile C:\Users\ismoi\AppData\Local\Packages\openai.codex_2p2nqsd0c76g0\AC\#!sandbox.{4b03cae3-8895-40bd-86f6-7d01e6fb2055}\Temp\playwright_firefoxdev_profile-egmNUQ -juggler-pipe -silent
+<launched> pid=7416
+[pid=741
+webkit 26.5 / 200 944
+webkit 26.5 /air 200 2178
+webkit 26.5 /today 200 371
+webkit 26.5 /geomagnetic 200 316
+webkit 26.5 /sos 200 258
+webkit 26.5 /alerts 200 100
+webkit 26.5 /help 200 445
+webkit 26.5 /air/sources 200 618
+webkit 26.5 /accessibility 200 232
+webkit 26.5 /register 200 729
+webkit 26.5 /login 200 777
+chromium 158.0.8127.108 / 200 1069
+chromium 158.0.8127.108 /air 200 2313
+chromium 158.0.8127.108 /today 200 371
+chromium 158.0.8127.108 /geomagnetic 200 316
+chromium 158.0.8127.108 /sos 200 258
+chromium 158.0.8127.108 /alerts 200 100
+chromium 158.0.8127.108 /help 200 445
+chromium 158.0.8127.108 /air/sources 200 618
+chromium 158.0.8127.108 /accessibility 200 313
+chromium 158.0.8127.108 /register 200 729
+chromium 158.0.8127.108 /login 200 777
+127.0.0.1 403 invalid_credentials
+localhost 403 permission_denied

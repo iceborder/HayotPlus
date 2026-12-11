@@ -12,10 +12,10 @@ const endpoints = {
   weather: {
     url: 'https://api.open-meteo.com/v1/forecast?' + common
       + '&current=temperature_2m,apparent_temperature,wind_speed_10m,weather_code,relative_humidity_2m,precipitation'
-      + '&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code,uv_index'
+      + '&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,uv_index'
       + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset'
       + ',wind_speed_10m_max,precipitation_sum,apparent_temperature_max,uv_index_max'
-      + '&forecast_days=7&temperature_unit=celsius&wind_speed_unit=kmh',
+      + '&past_days=1&forecast_days=7&temperature_unit=celsius&wind_speed_unit=kmh',
     metric: 'temperature_2m',
   },
 };

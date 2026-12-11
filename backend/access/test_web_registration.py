@@ -3,16 +3,19 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from threading import Barrier
 from unittest import skipUnless
+from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
+from django.core.cache import cache
 from django.db import close_old_connections, connection, connections
 from django.test import Client, SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 
 from .models import AuditEvent, PhoneIdentity, RegistrationBotHeartbeat, WebRegistration
 from .registration_bot import BotApiError, process_update, purge_registration_data
+from .registration_webhook import WEBHOOK_PATH, webhook_secret
 from .sms import FakeSmsAdapter
 from .web_registration import Stage, begin_registration
 
@@ -23,6 +26,7 @@ BOT = 'SyntheticRegistrationTestBot'
 PHONE = '998909012345'
 PASSWORD = 'Willow-river-at-dawn-87'
 CHAT = 870012345
+WEBHOOK_TOKEN = '123456:synthetic_registration_test_token'
 
 
 class FakeBotApi:
@@ -66,6 +70,42 @@ def synthetic_contact(bot, state, counter=10, chat=CHAT):
     process_update(bot, BOT, telegram_update(counter, chat=chat, text='/start ' + token_from_state(state)))
     process_update(bot, BOT, telegram_update(counter + 1, chat=chat, contact={'phone_number': '+' + PHONE, 'user_id': chat}))
     return bot.codes[-1]
+
+
+@override_settings(ROOT_URLCONF='hayotplus.telegram_presentation_urls',
+                   HAYOTPLUS_REGISTRATION_BOT_USERNAME=BOT, HAYOTPLUS_REGISTRATION_WEBHOOK=True,
+                   PRESENTATION_HOST='registration.example.test')
+class RegistrationWebhookTests(TestCase):
+    def test_webhook_delivers_one_code_and_keeps_browser_flow(self):
+        browser = browser_client('/session-bootstrap')
+        bot = FakeBotApi()
+
+        def bot_api(method, **params):
+            if method == 'getWebhookInfo':
+                return {'url': 'https://registration.example.test' + WEBHOOK_PATH}
+            return bot.call(method, **params)
+
+        cache.clear()
+        self.addCleanup(cache.clear)
+        with patch('access.registration_webhook.registration_bot_token', return_value=WEBHOOK_TOKEN), \
+             patch('access.registration_webhook.TelegramBotApi') as api:
+            api.return_value.call.side_effect = bot_api
+            state = post(browser, BASE, {'phone': PHONE, 'locale': 'en'}).json()
+            self.assertTrue(state['bot_online'])
+            start = telegram_update(10, text='/start ' + token_from_state(state))
+            contact = telegram_update(11, contact={'phone_number': '+' + PHONE, 'user_id': CHAT})
+            webhook_client = Client(enforce_csrf_checks=True)
+            self.assertEqual(webhook_client.post(WEBHOOK_PATH, start, content_type='application/json').status_code, 403)
+            header = {'HTTP_X_TELEGRAM_BOT_API_SECRET_TOKEN': webhook_secret(WEBHOOK_TOKEN)}
+            for update in (start, contact, contact):
+                response = webhook_client.post(WEBHOOK_PATH, update, content_type='application/json', **header)
+                self.assertEqual(response.status_code, 204)
+            self.assertEqual(len(bot.codes), 1)
+            self.assertEqual(post(browser, BASE + 'verify/', {'request_id': state['request_id'],
+                                                              'code': bot.codes[0]}).status_code, 200)
+            self.assertEqual(post(browser, BASE + 'complete/', {'request_id': state['request_id'],
+                                                                'password': PASSWORD}).status_code, 201)
+            self.assertTrue(browser.get('/session-bootstrap').json()['authenticated'])
 
 
 @override_settings(HAYOTPLUS_REGISTRATION_BOT_USERNAME=BOT)

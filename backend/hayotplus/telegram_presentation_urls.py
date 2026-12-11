@@ -8,6 +8,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_safe
 
+from access.registration_webhook import WEBHOOK_PATH, telegram_registration_webhook
 from access.telegram_auth import telegram_session
 
 from .presentation_urls import status
@@ -60,6 +61,7 @@ def bootstrap(request):
 @require_safe
 def web(request, asset=None):
     root = settings.TELEGRAM_PRESENTATION_DIST
+    status_code = 200
     if asset:
         suffix = Path(asset).suffix
         if re.fullmatch(r"[A-Za-z0-9_-]+\.[a-z0-9]+", asset) is None or suffix not in FILE_TYPES:
@@ -71,16 +73,25 @@ def web(request, asset=None):
         file, content_type, cache = root / "sos-worker.js", "text/javascript", "no-cache"
     else:
         file, content_type, cache = root / "index.html", "text/html", "no-cache"
+        route = request.path.strip("/")
+        aliases = {"account/accessibility": "accessibility", "doctors": "today", "appointments": "today",
+                   "account": "alerts" if request.GET.get("tab") == "alerts" else "today"}
+        route = aliases.get(route, route)
+        if route:
+            if re.fullmatch(r"[a-z]+(?:/[a-z]+)*", route) and (root / route / "index.html").is_file():
+                file = root / route / "index.html"
+            else:
+                status_code = 404
     try:
         response = video_response(request, file) if content_type == "video/mp4" else FileResponse(
-            file.open("rb"), content_type=content_type
+            file.open("rb"), content_type=content_type, status=status_code
         )
     except FileNotFoundError:
         raise Http404 from None
     response["Cache-Control"] = cache
     response["Content-Security-Policy"] = (
         "default-src 'self'; script-src 'self' https://telegram.org; "
-        "connect-src 'self' https://air-quality-api.open-meteo.com https://api.open-meteo.com; "
+        "connect-src 'self' https://air-quality-api.open-meteo.com https://api.open-meteo.com https://services.swpc.noaa.gov; "
         "object-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'"
     )
     return response
@@ -91,6 +102,7 @@ urlpatterns = [
     path("api/v1/presentation/", status),
     path("session-bootstrap", bootstrap),
     path("api/v1/auth/telegram/session/", telegram_session),
+    path(WEBHOOK_PATH.lstrip('/'), telegram_registration_webhook),
     path("api/v1/", include("access.web_registration_urls")),
     path("api/v1/logout/", session_logout),
     path("assets/<str:asset>", web),

@@ -233,7 +233,7 @@
     grid-template-columns: minmax(0, 42rem);
     justify-content: center;
   }
-  .auth-card { grid-column: 1; }
+  .auth-card { grid-column: 1; min-block-size: 30rem; align-content: start; }
   .auth-nature { grid-row: 2; }
 }
 

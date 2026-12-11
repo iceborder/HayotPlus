@@ -1,0 +1,123 @@
+GET session-bootstrap n=50 sequential p50/p95 ms 4.13 8.41
+Chrome 158.0.8127.108
+AXE / []
+LINKS / ['/#main', '/', '/air', '/today', '/geomagnetic', '/login', '/sos', '/alerts', '/air/sources', '/help', '/accessibility', '/help#guide-browser-data']
+LAYOUT / 320 760 0
+LAYOUT / 375 850 0
+LAYOUT / 414 896 0
+LAYOUT / 896 414 0
+LAYOUT / 768 1024 0
+LAYOUT / 1024 768 0
+LAYOUT / 1280 800 0
+LAYOUT / 1440 900 0
+LAYOUT / 1920 1080 0
+AXE /air []
+LINKS /air ['/air#main', '/', '/air', '/today', '/geomagnetic', '/login', '/sos', '/air#air-methods-title', '/air/sources', '/alerts', '/help', '/accessibility', '/help#guide-browser-data']
+LAYOUT /air 320 760 0
+LAYOUT /air 375 850 0
+LAYOUT /air 414 896 0
+LAYOUT /air 896 414 0
+LAYOUT /air 768 1024 0
+LAYOUT /air 1024 768 0
+LAYOUT /air 1280 800 0
+LAYOUT /air 1440 900 0
+LAYOUT /air 1920 1080 0
+AXE /today []
+LINKS /today ['/today#main', '/', '/air', '/today', '/geomagnetic', '/login', '/sos', '/alerts', '/air/sources', '/help', '/accessibility', '/help#guide-browser-data']
+LAYOUT /today 320 760 0
+LAYOUT /today 375 850 0
+LAYOUT /today 414 896 0
+LAYOUT /today 896 414 0
+LAYOUT /today 768 1024 0
+LAYOUT /today 1024 768 0
+LAYOUT /today 1280 800 0
+LAYOUT /today 1440 900 0
+LAYOUT /today 1920 1080 0
+AXE /geomagnetic []
+LINKS /geomagnetic ['/geomagnetic#main', '/', '/air', '/today', '/geomagnetic', '/login', '/sos', '/alerts', '/air/sources', '/help', '/accessibility', '/help#guide-browser-data']
+LAYOUT /geomagnetic 320 760 0
+LAYOUT /geomagnetic 375 850 0
+LAYOUT /geomagnetic 414 896 0
+LAYOUT /geomagnetic 896 414 0
+LAYOUT /geomagnetic 768 1024 0
+LAYOUT /geomagnetic 1024 768 0
+LAYOUT /geomagnetic 1280 800 0
+LAYOUT /geomagnetic 1440 900 0
+LAYOUT /geomagnetic 1920 1080 0
+AXE /sos []
+LINKS /sos ['/sos#main', '/', '/air', '/today', '/geomagnetic', '/login', '/sos', '/alerts', '/air/sources', '/help', '/accessibility', '/help#guide-browser-data']
+LAYOUT /sos 320 760 0
+LAYOUT /sos 375 850 0
+LAYOUT /sos 414 896 0
+LAYOUT /sos 896 414 0
+LAYOUT /sos 768 1024 0
+LAYOUT /sos 1024 768 0
+LAYOUT /sos 1280 800 0
+LAYOUT /sos 1440 900 0
+LAYOUT /sos 1920 1080 0
+AXE /alerts []
+LINKS /alerts ['/alerts#main', '/', '/air', '/today', '/geomagnetic', '/login', '/sos', '/alerts', '/air/sources', '/help', '/accessibility', '/help#guide-browser-data']
+LAYOUT /alerts 320 760 0
+LAYOUT /alerts 375 850 0
+LAYOUT /alerts 414 896 0
+LAYOUT /alerts 896 414 0
+LAYOUT /alerts 768 1024 0
+LAYOUT /alerts 1024 768 0
+LAYOUT /alerts 1280 800 0
+LAYOUT /alerts 1440 900 0
+LAYOUT /alerts 1920 1080 0
+AXE /help []
+LINKS /help ['/help#main', '/', '/air', '/today', '/geomagnetic', '/login', '/sos', '/help#guide-training', '/help#guide-browser-data', '/sos#sos-training-title', '/accessibility', '/alerts', '/air/sources', '/help']
+LAYOUT /help 320 760 0
+LAYOUT /help 375 850 0
+LAYOUT /help 414 896 0
+LAYOUT /help 896 414 0
+LAYOUT /help 768 1024 0
+LAYOUT /help 1024 768 0
+LAYOUT /help 1280 800 0
+LAYOUT /help 1440 900 0
+LAYOUT /help 1920 1080 0
+AXE /air/sources []
+LINKS /air/sources ['/air/sources#main', '/', '/air', '/today', '/geomagnetic', '/login', '/sos', '/air/sources#guide-observation', '/air/sources#guide-freshness', '/air/sources#guide-weather', '/alerts', '/air/sources', '/help', '/accessibility', '/help#guide-browser-data']
+LAYOUT /air/sources 320 760 0
+LAYOUT /air/sources 375 850 0
+LAYOUT /air/sources 414 896 0
+LAYOUT /air/sources 896 414 0
+LAYOUT /air/sources 768 1024 0
+LAYOUT /air/sources 1024 768 0
+LAYOUT /air/sources 1280 800 0
+LAYOUT /air/sources 1440 900 0
+LAYOUT /air/sources 1920 1080 0
+AXE /accessibility []
+LINKS /accessibility ['/accessibility#main', '/', '/air', '/today', '/geomagnetic', '/login', '/sos', '/help', '/alerts', '/air/sources', '/accessibility', '/help#guide-browser-data']
+LAYOUT /accessibility 320 760 0
+LAYOUT /accessibility 375 850 0
+LAYOUT /accessibility 414 896 0
+LAYOUT /accessibility 896 414 0
+LAYOUT /accessibility 768 1024 0
+LAYOUT /accessibility 1024 768 0
+LAYOUT /accessibility 1280 800 0
+LAYOUT /accessibility 1440 900 0
+LAYOUT /accessibility 1920 1080 0
+AXE /register []
+LINKS /register ['/register#main', '/', '/air', '/today', '/geomagnetic', '/login', '/sos', '/register', '/alerts', '/air/sources', '/help', '/accessibility', '/help#guide-browser-data']
+LAYOUT /register 320 760 0
+LAYOUT /register 375 850 0
+LAYOUT /register 414 896 0
+LAYOUT /register 896 414 0
+LAYOUT /register 768 1024 0
+LAYOUT /register 1024 768 0
+LAYOUT /register 1280 800 0
+LAYOUT /register 1440 900 0
+LAYOUT /register 1920 1080 0
+AXE /login []
+LINKS /login ['/login#main', '/', '/air', '/today', '/geomagnetic', '/login', '/sos', '/register', '/alerts', '/air/sources', '/help', '/accessibility', '/help#guide-browser-data']
+LAYOUT /login 320 760 0
+LAYOUT /login 375 850 0
+LAYOUT /login 414 896 0
+LAYOUT /login 896 414 0
+LAYOUT /login 768 1024 0
+LAYOUT /login 1024 768 0
+LAYOUT /login 1280 800 0
+LAYOUT /login 1440 900 0
+LAYOUT /login 1920 1080 0

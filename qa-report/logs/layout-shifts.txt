@@ -1,0 +1,10 @@
+sos layout-shifts 1
+div#root > header.header > nav > a 0.02374374948819168
+sos meta-description 0
+today layout-shifts 0
+section.today > div.wrap > div.today-grid > article.today-card 0.3949338543148504
+div.route-page > section.today > div.today-scene > div.today-rings 0.00202143433559189
+today meta-description 0
+login layout-shifts 0
+div.route-page > section.auth-scene > div.auth-layout > div.auth-nature 0.1611151641190217
+login meta-description 0

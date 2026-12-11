@@ -1,0 +1,56 @@
+Operations to perform:
+  Apply all migrations: access, appointments, auth, contenttypes, environment, health, journal, notifications, sessions
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying auth.0001_initial... OK
+  Applying access.0001_initial... OK
+  Applying access.0002_append_only_audit... OK
+  Applying access.0003_phoneidentity_otpchallenge... OK
+  Applying access.0004_revokedrefresh_phoneidentity_verified_at_and_more... OK
+  Applying access.0005_stafftotpstate... OK
+  Applying access.0006_sosevent... OK
+  Applying access.0007_authattemptwindow... OK
+  Applying access.0008_telegramidentity... OK
+  Applying access.0009_web_registration... OK
+  Applying appointments.0001_initial... OK
+  Applying appointments.0002_rescheduleoffer... OK
+  Applying appointments.0003_districtreference_clinic_latitude_clinic_longitude_and_more... OK
+  Applying appointments.0004_slot_is_open... OK
+  Applying appointments.0005_clinic_draft_id_doctor_draft_id_catalogverification... OK
+  Applying appointments.0006_appointment_cancellation_reason_and_more... OK
+  Applying appointments.0007_reminder_due_index... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying environment.0001_initial... OK
+  Applying health.0001_initial... OK
+  Applying journal.0001_initial... OK
+  Applying notifications.0001_initial... OK
+  Applying notifications.0002_broadcast... OK
+  Applying notifications.0003_reminderdelivery... OK
+  Applying notifications.0004_broadcastfeedback... OK
+  Applying sessions.0001_initial... OK
+Operations to perform:
+  Unapply all migrations: notifications
+Running migrations:
+  Rendering model states... DONE
+  Unapplying notifications.0004_broadcastfeedback... OK
+  Unapplying notifications.0003_reminderdelivery... OK
+  Unapplying notifications.0002_broadcast... OK
+  Unapplying notifications.0001_initial... OK
+Operations to perform:
+  Apply all migrations: access, appointments, auth, contenttypes, environment, health, journal, notifications, sessions
+Running migrations:
+  Applying notifications.0001_initial... OK
+  Applying notifications.0002_broadcast... OK
+  Applying notifications.0003_reminderdelivery... OK
+  Applying notifications.0004_broadcastfeedback... OK

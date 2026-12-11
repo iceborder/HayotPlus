@@ -4,6 +4,7 @@ import { tashkentModelTime } from './home-environment.js';
 import { isEnvironmentReady, useHomeEnvironment } from './home-overview.jsx';
 import { overviewCopy } from './home-overview-copy.js';
 import { OverviewIcon, Sparkline } from './home-overview-charts.jsx';
+import { EnvironmentHourHistory } from './environment-hour-history.jsx';
 import './today.css';
 
 const copy = {
@@ -239,6 +240,8 @@ export function Today({ locale }) {
           </> : <p>{stateText(weather)}</p>}
           {refreshMarker(weather)}
           {weatherRetryVisible && retryButton(t.outfit, retryWeather)}
+          {weatherModel && <EnvironmentHourHistory locale={locale} hourly={weatherModel.hourly}
+            reference={weather.timestamp} metric="temperature" />}
         </Card>
 
         <Card name="air" title={t.air} icon="air"
@@ -258,6 +261,8 @@ export function Today({ locale }) {
           </> : <p>{stateText(air)}</p>}
           {refreshMarker(air)}
           {airRetryVisible && retryButton(t.air, retryAir)}
+          {currentAir && <EnvironmentHourHistory locale={locale} hourly={air.data.hourly}
+            reference={air.timestamp} metric="air" />}
         </Card>
 
         <Card name="rain" title={t.rain} icon="rain" source={forecast}>
@@ -277,6 +282,8 @@ export function Today({ locale }) {
               </ul>
             </>}
             {!rain && <p>{t.rainUnavailable}</p>}
+            <EnvironmentHourHistory locale={locale} hourly={weatherModel.hourly}
+              reference={weather.timestamp} metric="precipitation" />
           </>}
         </Card>
 
@@ -296,6 +303,8 @@ export function Today({ locale }) {
               {daylightMinutes > 0 && <li><span>{t.daylight}</span><span>{formatDaylight(daylightMinutes, locale)}</span></li>}
             </ul>}
             {!hasDailyUv && !uvPeak && !sunrise && !sunset && <p>{stateText(weather)}</p>}
+            <EnvironmentHourHistory locale={locale} hourly={weatherModel.hourly}
+              reference={weather.timestamp} metric="uv" />
           </>}
         </Card>
       </div>

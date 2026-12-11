@@ -1,9 +1,11 @@
+import { pageDescription } from './page-descriptions.js';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { bootApp } from './app.js';
 import { createRoot } from 'react-dom/client';
 import { Air, Alerts, Emergency, Home } from './pages.jsx';
 import { Today } from './today.jsx';
+import { Geomagnetic } from './geomagnetic.jsx';
 import { Header } from './home-hero.jsx';
 import { Footer } from './site-footer.jsx';
 import { GuidePage } from './guide-pages.jsx';
@@ -83,7 +85,7 @@ function App() {
   // single 900 ms zoom. Remounted per route for the view-transition fold.
   const journalImage = page === '/air' ? 'journal-air'
     : page === '/alerts' ? 'journal-alerts'
-    : auth || ['/', '/today'].includes(page) ? null
+    : auth || ['/', '/today', '/geomagnetic'].includes(page) ? null
     : 'journal-guide';
 
   useEffect(() => {
@@ -170,7 +172,8 @@ function App() {
   // Stage 6: keep <html lang> in sync with the active locale for screen readers.
   useEffect(() => {
     document.documentElement.lang = locale;
-  }, [locale]);
+    document.querySelector('meta[name="description"]').content = pageDescription(page, locale);
+  }, [page, locale]);
 
   useLayoutEffect(() => {
     const changeLanguage = event => setLocale(event.detail);
@@ -213,6 +216,7 @@ function App() {
         <div className="route-home" hidden={page !== '/'}><Home locale={locale} active={page === '/'} /></div>
         <div className="route-page wrap content" hidden={page !== '/air'}><Air locale={locale} active={page === '/air'} /></div>
         {page === '/today' && <div className="route-page"><Today locale={locale} /></div>}
+        {page === '/geomagnetic' && <div className="route-page"><Geomagnetic locale={locale} /></div>}
         <div className="route-page wrap content" hidden={page !== '/alerts'}><Alerts locale={locale} signedIn={alertsAccess} /></div>
         <div className="route-page route-emergency wrap content" hidden={page !== '/sos'}><Emergency /></div>
         {auth && <div className="route-page"><AuthPage key={page} page={page} locale={locale} signedIn={signedIn} highContrast={highContrast} /></div>}

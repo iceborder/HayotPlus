@@ -60,9 +60,14 @@ def phone_value(raw):
 
 
 def public_state(registration, username):
-    online = RegistrationBotHeartbeat.objects.filter(
-        pk=username.casefold(), polled_at__gt=timezone.now() - timedelta(seconds=90),
-    ).exists()
+    if settings.HAYOTPLUS_REGISTRATION_WEBHOOK:
+        from .registration_webhook import webhook_online
+
+        online = webhook_online()
+    else:
+        online = RegistrationBotHeartbeat.objects.filter(
+            pk=username.casefold(), polled_at__gt=timezone.now() - timedelta(seconds=90),
+        ).exists()
     if registration is None or registration.stage == Stage.CANCELLED:
         return {'stage': 'phone', 'bot': username, 'bot_online': online}
     stage = registration.stage if registration.expires_at > timezone.now() else 'expired'

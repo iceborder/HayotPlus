@@ -1,0 +1,32 @@
+✖ local web proxy forwards same-origin form posts on both loopback names (115.0329ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 195.4862
+
+✖ failing tests:
+
+test at .local\beta-qa-dec11\tests\web\local-proxy.test.mjs:10:1
+✖ local web proxy forwards same-origin form posts on both loopback names (115.0329ms)
+  AssertionError [ERR_ASSERTION]: localhost
+  + actual - expected
+  
+  + 'http://localhost:62687'
+  - 'http://127.0.0.1:62686'
+            ^
+  
+      at TestContext.<anonymous> (file:///C:/Users/ismoi/Documents/HayotPlus/.local/beta-qa-dec11/tests/web/local-proxy.test.mjs:61:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'http://localhost:62687',
+    expected: 'http://127.0.0.1:62686',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
