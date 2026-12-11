@@ -1,0 +1,7 @@
+GET session-bootstrap n=50 sequential p50/p95 ms 7.91 12.27
+Chrome 158.0.8127.108
+offline reload 200 True
+cancel Вызов отменён. dial hidden True
+timer complete tel:112
+response statuses (paths only) [('/sos', 200), ('/assets/index-DaztLnz1.css', 200), ('/assets/index-PXUS5U4I.js', 200), ('/js/telegram-web-app.js', 503), ('/assets/journal-guide-DmYLNeGb.webp', 200), ('/assets/inter-latin-wght-normal-Dx4kXJAl.woff2', 200), ('/assets/manrope-latin-wght-normal-DHIcAJRg.woff2', 200), ('/assets/inter-cyrillic-wght-normal-DqGufNeO.woff2', 200), ('/assets/manrope-cyrillic-wght-normal-Dvxsihut.woff2', 200), ('/sos', 200), ('/assets/index-DaztLnz1.css', 200), ('/assets/index-PXUS5U4I.js', 200), ('/js/telegram-web-app.js', 503), ('/assets/journal-guide-DmYLNeGb.webp', 200), ('/assets/inter-latin-wght-normal-Dx4kXJAl.woff2', 200), ('/assets/manrope-latin-wght-normal-DHIcAJRg.woff2', 200), ('/assets/inter-cyrillic-wght-normal-DqGufNeO.woff2', 200), ('/assets/manrope-cyrillic-wght-normal-Dvxsihut.woff2', 200)]
+JS disabled, visible body characters 0

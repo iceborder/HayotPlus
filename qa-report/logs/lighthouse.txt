@@ -1,0 +1,16 @@
+GET session-bootstrap n=50 sequential p50/p95 ms 2.21 3.01
+sos exit 1 ng for dynamic debugging port in chrome-err.log
+Error: waiting for dynamic debugging port in chrome-err.log
+    at checkReady (file:///C:/Users/ismoi/Documents/HayotPlus/.local/beta-browser-tools/node_modules/chrome-launcher/dist/chrome-launcher.js:359:47)
+    at poll (file:///C:/Users/ismoi/Documents/HayotPlus/.local/beta-browser-tools/node_modules/chrome-launcher/dist/chrome-launcher.js:363:17)
+
+login exit 1 ng for dynamic debugging port in chrome-err.log
+Error: waiting for dynamic debugging port in chrome-err.log
+    at checkReady (file:///C:/Users/ismoi/Documents/HayotPlus/.local/beta-browser-tools/node_modules/chrome-launcher/dist/chrome-launcher.js:359:47)
+    at poll (file:///C:/Users/ismoi/Documents/HayotPlus/.local/beta-browser-tools/node_modules/chrome-launcher/dist/chrome-launcher.js:363:17)
+
+today exit 1 ng for dynamic debugging port in chrome-err.log
+Error: waiting for dynamic debugging port in chrome-err.log
+    at checkReady (file:///C:/Users/ismoi/Documents/HayotPlus/.local/beta-browser-tools/node_modules/chrome-launcher/dist/chrome-launcher.js:359:47)
+    at poll (file:///C:/Users/ismoi/Documents/HayotPlus/.local/beta-browser-tools/node_modules/chrome-launcher/dist/chrome-launcher.js:363:17)
+

@@ -1,0 +1,7 @@
+GET session-bootstrap n=50 sequential p50/p95 ms 5.56 7.03
+sos exit 0 
+sos {'performance': 1, 'accessibility': 1, 'best-practices': 0.96, 'seo': 0.9} {'largest-contentful-paint': 1203.1457, 'cumulative-layout-shift': 0.02374374948819168, 'total-blocking-time': 82}
+login exit 0 
+login {'performance': 0.7, 'accessibility': 1, 'best-practices': 0.96, 'seo': 0.9} {'largest-contentful-paint': 2763.0067, 'cumulative-layout-shift': 0.1611151641190217, 'total-blocking-time': 831}
+today exit 0 
+today {'performance': 0.55, 'accessibility': 1, 'best-practices': 0.96, 'seo': 0.9} {'largest-contentful-paint': 3521.8870500000003, 'cumulative-layout-shift': 0.3969552886504423, 'total-blocking-time': 710.5268499999995}

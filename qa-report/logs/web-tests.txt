@@ -1,0 +1,62 @@
+✔ contract payload keeps value, unit, source, station, quality and server freshness (3.7539ms)
+✔ ФВ-033: zero is a reading, a missing observation is not (0.6523ms)
+✔ a value without a unit, or an empty value, is not shown as a reading (0.3524ms)
+✔ ФВ-035: without a valid time the freshness is unknown and nothing is scheduled (0.5002ms)
+✔ ФВ-036: a missing station stays empty so the row is omitted (0.2827ms)
+✔ an unexpected server freshness is not presented as fresh or stale (0.2445ms)
+✔ ФВ-034: a fresh observation schedules one new request around the boundary (1.0051ms)
+✔ AQI overview and pollutant card agree at a fractional mean and reject duplicate hours (4.7316ms)
+✔ PM2.5 AQI hits every EPA category boundary (0.4687ms)
+✔ getCategory maps PM2.5 concentrations and rejects invalid values (0.3136ms)
+✔ compareToWho uses the 24 h mean against 15 and the optional annual mean against 5 (0.3114ms)
+✔ getFreshness follows the AC-07 wording: fresh, aged, stale at 90 minutes, hidden past 3 hours (0.5649ms)
+✔ the reference AQI hides when the 24 completed hours have a gap (D-42) (0.4734ms)
+✔ the loader dedupes concurrent requests, caches for 10 minutes and honours bypass (2.1083ms)
+✔ a failed or malformed exchange is never cached and the next load retries (1.1062ms)
+✔ the eight-second timeout also aborts a stalled response body (4.3488ms)
+✔ sensitive air and strong wind have priority ahead of clothing and precipitation (6.2695ms)
+✔ clothing boundaries, 50% precipitation, 30 km/h and Tashkent midnight are handled (1.0134ms)
+✔ next 24 full hours exclude the current partial hour and use earliest of two identical minima (0.8532ms)
+✔ each air category remains explicit and unavailable data yields no invented advice (5.7852ms)
+✔ calendar starts on the current Tashkent date and looks weather up by date (3.4946ms)
+✔ daily CAMS values require 24 hours; zero counts and incomplete days are excluded from ranking (2.8523ms)
+✔ equally cold days retain the first day and ignore absent values (0.2342ms)
+✔ NOAA estimates use completed three-hour UTC windows and preserve zero (5.1378ms)
+✔ hourly model history accepts sub-zero temperatures but rejects negative PM2.5 (0.9649ms)
+✔ model timestamps reject invalid calendar dates and rolled-over clock values (2.0833ms)
+✔ temperatures preserve hundredths near zero in each site locale (56.6176ms)
+✔ remaining-day precipitation peak can occur after the three nearest intervals (0.7565ms)
+✔ PM2.5 AQI brackets include exact boundaries, interpolation and values above 500 (0.3048ms)
+✔ air history takes the 24 completed Tashkent hours and uses the modeled mean (0.5955ms)
+✔ temperature chart starts on the next available hour and preserves gaps and zero (0.303ms)
+✔ weather code and outfit boundaries select sensible fallback states (0.1658ms)
+✔ health settings change advice by one step without changing notification eligibility (1.1805ms)
+✔ browser delivery uses approved, real and active messages and keeps the original text (1.8506ms)
+✔ browser delivery respects the Tashkent quiet hours and three-per-day cap (0.2082ms)
+ℹ tests 35
+ℹ suites 0
+ℹ pass 35
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 287.9193
+ℹ start of coverage report
+ℹ -----------------------------------------------------------------------------------------------------
+ℹ file                       | line % | branch % | funcs % | uncovered lines
+ℹ -----------------------------------------------------------------------------------------------------
+ℹ clients                    |        |          |         | 
+ℹ  web                       |        |          |         | 
+ℹ   air-observation.js       | 100.00 |   100.00 |  100.00 | 
+ℹ   air-pollutants.js        |  62.39 |    54.17 |   55.56 | 18-31 34-37 41-42 50-53 56-65 83-85 89-92
+ℹ   air-stage1.js            | 100.00 |    98.11 |  100.00 | 
+ℹ   daily-advice.js          | 100.00 |    89.47 |  100.00 | 
+ℹ   forecast-days.js         | 100.00 |    90.00 |  100.00 | 
+ℹ   geomagnetic-data.js      |  69.23 |    92.86 |   75.00 | 19-26
+ℹ   home-broadcast-alerts.js |  86.21 |    95.00 |   66.67 | 24-25 28-29
+ℹ   home-conditions.js       |  97.52 |    97.47 |   93.75 | 61-63
+ℹ   home-environment.js      |  51.35 |   100.00 |   50.00 | 37-57 60-74
+ℹ -----------------------------------------------------------------------------------------------------
+ℹ all files                  |  85.53 |    92.48 |   83.87 | 
+ℹ -----------------------------------------------------------------------------------------------------
+ℹ end of coverage report

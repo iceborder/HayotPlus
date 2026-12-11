@@ -1,0 +1,35 @@
+
+> hayotplus-web@0.1.0 build
+> vite build
+
+vite v8.4.1 building client environment for production...
+transforming...
+✓ 74 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                  0.41 kB │ gzip:   0.27 kB
+dist/sos-worker.js                                               1.97 kB
+dist/assets/manrope-cyrillic-ext-wght-normal-C8S-KRRz.woff2      2.55 kB
+dist/assets/manrope-vietnamese-wght-normal-usUDDRr7.woff2        8.52 kB
+dist/assets/manrope-greek-wght-normal-DL7QRZyv.woff2             9.44 kB
+dist/assets/inter-vietnamese-wght-normal-CBcvBZtf.woff2         10.25 kB
+dist/assets/inter-greek-ext-wght-normal-DlzME5K_.woff2          11.23 kB
+dist/assets/manrope-cyrillic-wght-normal-Dvxsihut.woff2         14.50 kB
+dist/assets/manrope-latin-ext-wght-normal-Ch3YOpNY.woff2        15.12 kB
+dist/assets/inter-cyrillic-wght-normal-DqGufNeO.woff2           18.74 kB
+dist/assets/inter-greek-wght-normal-CkhJZR-_.woff2              18.99 kB
+dist/assets/manrope-latin-wght-normal-DHIcAJRg.woff2            24.83 kB
+dist/assets/inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2       25.96 kB
+dist/assets/auth-nature-poster-CfteOdyK.webp                    28.07 kB
+dist/assets/inter-latin-wght-normal-Dx4kXJAl.woff2              48.25 kB
+dist/assets/journal-air-C05456VN.webp                           61.05 kB
+dist/assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2          85.06 kB
+dist/assets/landscape-CMhpccoR.webp                            107.98 kB
+dist/assets/journal-alerts-D4AmM0qa.webp                       113.87 kB
+dist/assets/today-landscape-DmqnEL53.webp                      150.51 kB
+dist/assets/journal-guide-DmYLNeGb.webp                        175.85 kB
+dist/assets/auth-nature-CRc2G9uH.mp4                         1,424.50 kB
+dist/assets/index-DaztLnz1.css                                  78.21 kB │ gzip:  15.05 kB
+dist/assets/index-PXUS5U4I.js                                  463.38 kB │ gzip: 148.30 kB
+
+✓ built in 359ms

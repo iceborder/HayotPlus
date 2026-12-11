@@ -1,0 +1,347 @@
+Creating test database for alias 'default'...
+
+Unauthorized: /api/v1/sos/
+Conflict: /api/v1/sos/
+Method Not Allowed: /api/v1/sos/
+.Forbidden: /api/v1/sos/
+Bad Request: /api/v1/sos/
+Bad Request: /api/v1/sos/
+Bad Request: /api/v1/sos/
+Forbidden: /api/v1/sos/
+.Conflict: /api/v1/auth/telegram/session/
+.Service Unavailable: /api/v1/auth/telegram/session/
+.Conflict: /api/v1/auth/telegram/session/
+.Forbidden: /api/v1/auth/telegram/session/
+Forbidden: /api/v1/auth/telegram/session/
+Forbidden: /api/v1/auth/telegram/session/
+Forbidden: /api/v1/auth/telegram/session/
+Forbidden: /api/v1/auth/telegram/session/
+Forbidden: /api/v1/auth/telegram/session/
+.Forbidden: /api/v1/auth/web-registration/telegram-webhook/
+.Conflict: /api/v1/auth/web-registration/complete/
+Conflict: /api/v1/auth/web-registration/verify/
+Bad Request: /api/v1/auth/web-registration/complete/
+Conflict: /api/v1/auth/web-registration/complete/
+Bad Request: /api/v1/auth/otp/session/
+Forbidden: /api/v1/auth/phone/session/
+Forbidden: /api/v1/auth/phone/session/
+.Forbidden: /api/v1/auth/web-registration/
+Conflict: /api/v1/auth/web-registration/verify/
+Conflict: /api/v1/auth/web-registration/complete/
+Conflict: /api/v1/auth/web-registration/verify/
+Conflict: /api/v1/auth/web-registration/cancel/
+.Conflict: /api/v1/auth/web-registration/verify/
+Bad Request: /api/v1/auth/web-registration/verify/
+Bad Request: /api/v1/auth/web-registration/verify/
+Bad Request: /api/v1/auth/web-registration/verify/
+Bad Request: /api/v1/auth/web-registration/verify/
+Too Many Requests: /api/v1/auth/web-registration/verify/
+Too Many Requests: /api/v1/auth/web-registration/verify/
+Conflict: /api/v1/auth/web-registration/complete/
+..Conflict: /api/v1/auth/web-registration/complete/
+Forbidden: /api/v1/auth/phone/session/
+.Not Found: /api/v1/profile/
+Forbidden: /api/v1/auth/phone/session/
+.Bad Request: /api/v1/auth/web-registration/
+Too Many Requests: /api/v1/auth/web-registration/
+Forbidden: /api/v1/auth/phone/session/
+Forbidden: /api/v1/auth/phone/session/
+Forbidden: /api/v1/auth/phone/session/
+Forbidden: /api/v1/auth/phone/session/
+Forbidden: /api/v1/auth/phone/session/
+Forbidden: /api/v1/auth/phone/session/
+Forbidden: /api/v1/auth/phone/session/
+Forbidden: /api/v1/auth/phone/session/
+Forbidden: /api/v1/auth/phone/session/
+Forbidden: /api/v1/auth/phone/session/
+Too Many Requests: /api/v1/auth/phone/session/
+Service Unavailable: /api/v1/auth/web-registration/
+...Conflict: /api/v1/consents/
+.Not Found: /api/v1/consents/1/
+Forbidden: /api/v1/audit/
+Forbidden: /api/v1/consents/
+.Bad Request: /api/v1/consents/
+Bad Request: /api/v1/consents/
+Bad Request: /api/v1/consents/
+Bad Request: /api/v1/consents/
+Bad Request: /api/v1/consents/
+Bad Request: /api/v1/consents/
+Bad Request: /api/v1/consents/
+.Unauthorized: /api/v1/profile/
+..Forbidden: /api/v1/auth/otp/session/
+Bad Request: /api/v1/auth/otp/verify/
+.Bad Request: /api/v1/auth/otp/verify/
+.Bad Request: /api/v1/auth/otp/verify/
+Bad Request: /api/v1/auth/otp/verify/
+Bad Request: /api/v1/auth/otp/verify/
+Bad Request: /api/v1/auth/otp/request/
+Bad Request: /api/v1/auth/otp/request/
+Bad Request: /api/v1/auth/otp/request/
+..Bad Request: /api/v1/auth/otp/verify/
+.Too Many Requests: /api/v1/auth/otp/request/
+Too Many Requests: /api/v1/auth/otp/request/
+.Unauthorized: /api/v1/auth/token/refresh/
+.Bad Request: /api/v1/auth/otp/verify/
+Bad Request: /api/v1/auth/otp/verify/
+Bad Request: /api/v1/auth/otp/verify/
+Bad Request: /api/v1/auth/otp/verify/
+Bad Request: /api/v1/auth/otp/verify/
+Bad Request: /api/v1/auth/otp/verify/
+.Bad Request: /api/v1/profile/places/
+Bad Request: /api/v1/profile/places/
+Forbidden: /api/v1/profile/places/
+.Forbidden: /api/v1/admin/catalog/clinics/
+Bad Request: /api/v1/admin/catalog/clinics/
+Conflict: /api/v1/admin/catalog/clinics/
+.Bad Request: /api/v1/admin/catalog/doctors/1/
+Bad Request: /api/v1/admin/catalog/clinics/1/
+Bad Request: /api/v1/admin/catalog/clinics/1/
+...Bad Request: /api/v1/doctors
+Bad Request: /api/v1/doctors
+Bad Request: /api/v1/doctors
+Bad Request: /api/v1/doctors
+Bad Request: /api/v1/doctors
+Bad Request: /api/v1/doctors
+Bad Request: /api/v1/doctors
+Bad Request: /api/v1/doctors
+.Not Found: /api/v1/appointments/d3b07c8f-17df-4093-8edb-df3a2795220a/
+Bad Request: /api/v1/appointments/d3b07c8f-17df-4093-8edb-df3a2795220a/
+Bad Request: /api/v1/appointments/d3b07c8f-17df-4093-8edb-df3a2795220a/
+.Forbidden: /api/v1/admin/catalog/doctors/1/
+.Not Found: /api/v1/slots/3/hold/
+Not Found: /api/v1/appointments/
+.Forbidden: /api/v1/clinic/slots/1/
+Not Found: /api/v1/clinic/slots/1/
+Conflict: /api/v1/clinic/slots/1/
+Conflict: /api/v1/clinic/slots/1/
+Not Found: /api/v1/slots/1/hold/
+.Forbidden: /api/v1/clinic/slots/
+Forbidden: /api/v1/appointments/cee53a60-63f4-436c-8e06-461a04f172b9/
+Conflict: /api/v1/appointments/cee53a60-63f4-436c-8e06-461a04f172b9/
+.Forbidden: /api/v1/clinic/slots/
+Bad Request: /api/v1/clinic/slots/
+Bad Request: /api/v1/clinic/slots/
+Bad Request: /api/v1/clinic/slots/
+Forbidden: /api/v1/clinic/appointments/
+Bad Request: /api/v1/clinic/appointments/
+Bad Request: /api/v1/clinic/appointments/
+Bad Request: /api/v1/clinic/appointments/
+..Not Found: /api/v1/clinic/slots/5/
+Not Found: /api/v1/clinic/slots/1/
+..Bad Request: /api/v1/appointments/
+Not Found: /api/v1/appointments/
+Not Found: /api/v1/appointments/ff850fd5-0d98-45a4-acf8-d74abd900320/
+Conflict: /api/v1/appointments/
+.Conflict: /api/v1/slots/1/hold/
+Conflict: /api/v1/appointments/
+.Forbidden: /api/v1/clinic/appointments/lookup/
+Bad Request: /api/v1/clinic/appointments/lookup/
+Bad Request: /api/v1/clinic/appointments/lookup/
+.Conflict: /api/v1/appointments/17866d61-3063-425d-b045-9fd4cf604507/reschedule-offers/6ea8da0b-ca17-4d02-ac33-58c306388b53/
+.Conflict: /api/v1/appointments/3c6d6d44-b4d3-4899-ae6a-9456d39b370b/reschedule-offers/89227185-9956-479f-b18c-ca1b70e21a24/
+Conflict: /api/v1/appointments/3c6d6d44-b4d3-4899-ae6a-9456d39b370b/reschedule-offers/49d49fb7-8f15-4692-9960-ad74c433197c/
+Conflict: /api/v1/appointments/3c6d6d44-b4d3-4899-ae6a-9456d39b370b/reschedule-offers/8e1a3d05-c927-48c6-bef2-7e39c6ca3192/
+.Not Found: /api/v1/appointments/c979148a-a5db-4186-a42d-14acc3b197ba/reschedule-offers/
+Forbidden: /api/v1/appointments/c979148a-a5db-4186-a42d-14acc3b197ba/reschedule-offers/
+Not Found: /api/v1/appointments/c979148a-a5db-4186-a42d-14acc3b197ba/reschedule-offers/
+Conflict: /api/v1/clinic/slots/2/
+Conflict: /api/v1/appointments/c979148a-a5db-4186-a42d-14acc3b197ba/reschedule-offers/
+Conflict: /api/v1/appointments/c979148a-a5db-4186-a42d-14acc3b197ba/reschedule-offers/
+Forbidden: /api/v1/appointments/c979148a-a5db-4186-a42d-14acc3b197ba/reschedule-offers/cf074f07-e985-4cad-9abc-2284b2ae1e16/
+Not Found: /api/v1/appointments/c979148a-a5db-4186-a42d-14acc3b197ba/reschedule-offers/cf074f07-e985-4cad-9abc-2284b2ae1e16/
+Forbidden: /api/v1/appointments/c979148a-a5db-4186-a42d-14acc3b197ba/reschedule-offers/cf074f07-e985-4cad-9abc-2284b2ae1e16/
+Conflict: /api/v1/appointments/c979148a-a5db-4186-a42d-14acc3b197ba/reschedule-offers/cf074f07-e985-4cad-9abc-2284b2ae1e16/
+.Unauthorized: /api/v1/air/current
+Unauthorized: /api/v1/advice/digest
+.....Bad Request: /api/v1/air/current
+Bad Request: /api/v1/air/current
+Bad Request: /api/v1/advice/digest
+Bad Request: /api/v1/advice/digest
+.Forbidden: /api/v1/reports/health/
+Forbidden: /api/v1/reports/health/
+.Forbidden: /api/v1/profile/
+Forbidden: /api/v1/profile/
+.Forbidden: /api/v1/health/symptoms/
+Forbidden: /api/v1/health/timeline/
+Forbidden: /api/v1/health/timeline/
+.Forbidden: /api/v1/appointments/
+..Service Unavailable: /healthz
+.Method Not Allowed (POST): /
+Method Not Allowed (POST): /healthz
+Method Not Allowed (POST): /api/v1/presentation/
+Not Found: /api/v1/demo/session/
+Not Found: /api/v1/auth/otp/request/
+Not Found: /api/v1/profile/
+Not Found: /docs/
+.Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Too Many Requests: /api/v1/login/
+.Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Too Many Requests: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Too Many Requests: /api/v1/login/
+.Bad Request: /api/v1/reports/health/
+Bad Request: /api/v1/reports/health/
+Forbidden: /api/v1/reports/health/
+.Unauthorized: /api/v1/admin/sources/
+Forbidden: /api/v1/admin/sources/
+Forbidden: /api/v1/admin/sources/
+.Service Unavailable: /api/v1/demo/weather/
+.Forbidden: /api/v1/login/
+Unauthorized: /api/v1/admin/catalog/
+Forbidden: /api/v1/admin/catalog/
+Unauthorized: /api/v1/auth/token/refresh/
+.Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+Forbidden: /api/v1/login/
+.Forbidden: /api/v1/login/
+Forbidden: /api/v1/admin/catalog/
+.Not Found: /api/v1/auth/otp/request/
+Not Found: /api/v1/demo/session/
+Not Found: /api/v1/profile/
+.Not Found: /assets/missing.js
+Range Not Satisfiable: /assets/nature-example.mp4
+.Forbidden: /api/v1/demo/session/
+.Forbidden: /api/v1/demo/register/
+Bad Request: /api/v1/demo/register/
+Conflict: /api/v1/demo/register/
+.Forbidden: /api/v1/login/
+Forbidden: /api/v1/logout/
+Unauthorized: /api/v1/profile/
+.Forbidden: /
+...Service Unavailable: /api/v1/demo/weather/
+.Forbidden: /api/v1/health/measurements/6ca0501e-c7ee-47d0-b3ef-b0f266b6f6c5/
+.Not Found: /api/v1/health/measurements/2ff5da48-66a1-4f74-b0ac-9c9f261750c8/
+Not Found: /api/v1/health/measurements/7edbab3e-4e6d-4295-b3b8-b43cf33a0660/
+.Bad Request: /api/v1/health/trends/
+.Conflict: /api/v1/health/measurements/
+Conflict: /api/v1/health/measurements/
+.Not Found: /api/v1/health/measurements/144e9514-bd87-4599-9659-44aad7293509/
+Not Found: /api/v1/health/measurements/
+Not Found: /api/v1/health/trends/
+Forbidden: /api/v1/health/measurements/
+Forbidden: /api/v1/health/measurements/144e9514-bd87-4599-9659-44aad7293509/
+Forbidden: /api/v1/health/measurements/
+Forbidden: /api/v1/health/trends/
+.Bad Request: /api/v1/health/measurements/
+Bad Request: /api/v1/health/measurements/
+Bad Request: /api/v1/health/measurements/
+.Bad Request: /api/v1/health/measurements/
+Bad Request: /api/v1/health/measurements/
+Bad Request: /api/v1/health/measurements/
+Bad Request: /api/v1/health/measurements/
+Bad Request: /api/v1/health/measurements/
+Bad Request: /api/v1/health/measurements/
+Bad Request: /api/v1/health/measurements/
+Bad Request: /api/v1/health/measurements/
+Bad Request: /api/v1/health/measurements/
+Bad Request: /api/v1/health/measurements/
+.Bad Request: /api/v1/health/measurements/
+Bad Request: /api/v1/health/measurements/
+.Bad Request: /api/v1/profile/medical/
+Forbidden: /api/v1/profile/medical/
+Forbidden: /api/v1/health/timeline/
+Forbidden: /api/v1/health/symptoms/
+.Conflict: /api/v1/health/symptoms/
+Bad Request: /api/v1/health/symptoms/
+Bad Request: /api/v1/health/symptoms/
+Bad Request: /api/v1/health/symptoms/
+Bad Request: /api/v1/health/symptoms/
+Bad Request: /api/v1/health/symptoms/
+.Bad Request: /api/v1/health/timeline/
+.....Not Found: /api/v1/notifications/appointment-reminders/4e59096d-9e76-4091-b21e-00a30610e391/presented/
+Bad Request: /api/v1/notifications/appointment-reminders/4e59096d-9e76-4091-b21e-00a30610e391/presented/
+.Not Found: /api/v1/notifications/broadcast-history/2/feedback/
+Not Found: /api/v1/notifications/broadcast-history/1/feedback/
+.Forbidden: /api/v1/ops/broadcasts/
+Forbidden: /api/v1/ops/broadcasts/1/approve/
+Conflict: /api/v1/ops/broadcasts/1/approve/
+.Bad Request: /api/v1/notifications/preferences/
+...ssss...s.ss
+----------------------------------------------------------------------
+Ran 112 tests in 36.561s
+
+OK (skipped=7)
+Destroying test database for alias 'default'...
+
+Found 112 test(s).
+System check identified no issues (0 silenced).

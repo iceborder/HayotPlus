@@ -1,0 +1,13 @@
+environment\migrations\0001_initial.py:10: error: Need type annotation for "dependencies" (hint: "dependencies: list[<type>] = ...")  [var-annotated]
+hayotplus\settings.py:97: error: Dict entry 1 has incompatible type "str": "Path"; expected "str": "str"  [dict-item]
+hayotplus\settings.py:98: error: Dict entry 2 has incompatible type "str": "dict[str, str]"; expected "str": "str"  [dict-item]
+hayotplus\settings_presentation.py:26: error: Incompatible types in assignment (expression has type "dict[str, str | int | None]", variable has type "str")  [assignment]
+hayotplus\settings_presentation.py:27: error: "str" has no attribute "get"  [attr-defined]
+hayotplus\settings_presentation.py:30: error: Invalid index type "str" for "str"; expected type "SupportsIndex | slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None]"  [index]
+hayotplus\settings_presentation.py:31: error: "str" has no attribute "get"  [attr-defined]
+hayotplus\settings_presentation.py:31: error: Invalid index type "str" for "str"; expected type "SupportsIndex | slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None]"  [index]
+hayotplus\settings_presentation.py:32: error: Dict entry 6 has incompatible type "str": "dict[str, object]"; expected "str": "str"  [dict-item]
+appointments\serializers.py:28: error: Incompatible types in assignment (expression has type "tuple[str, str, str, str, str, str, str, str, str]", base class "Meta" defined the type as "tuple[str, str, str, str, str, str, str, str]")  [assignment]
+appointments\serializers.py:45: error: Incompatible types in assignment (expression has type "tuple[str, str, str, str, str]", base class "Meta" defined the type as "tuple[str, str, str, str]")  [assignment]
+hayotplus\weather_mcp.py:92: error: Incompatible types (expression has type "list[dict[str, Any]]", TypedDict item "forecast" has type "list[ForecastDay]")  [typeddict-item]
+Found 12 errors in 5 files (checked 140 source files)
