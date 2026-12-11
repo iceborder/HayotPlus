@@ -59,7 +59,8 @@ createServer((incoming, outgoing) => {
     target.pathname = path === '/session-bootstrap' ? '/' : path;
     target.search = new URL(incoming.url, 'http://localhost').search;
     const headers = { ...incoming.headers, host: backend.host };
-    if (headers.origin === `http://127.0.0.1:${port}`) headers.origin = backend.origin;
+    const localHosts = [`127.0.0.1:${port}`, `localhost:${port}`];
+    if (localHosts.includes(incoming.headers.host) && headers.origin === `http://${incoming.headers.host}`) headers.origin = backend.origin;
     const upstream = request(target, { method: incoming.method, headers }, response => {
       outgoing.writeHead(response.statusCode, response.headers);
       response.pipe(outgoing);
