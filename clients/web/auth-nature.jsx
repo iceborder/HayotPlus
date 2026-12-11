@@ -1,11 +1,11 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import natureVideo from './auth-nature.mp4';
 import naturePoster from './auth-nature-poster.webp';
 import natureCopy from './auth-nature-copy.json';
 import { districtLabelColumn, districts } from './districts.js';
 
 export function AuthNature({ label, locale }) {
-  const videoRef = useRef(null);
+  const [reduceMotion, setReduceMotion] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
   const transcript = useId();
   const [scene, setScene] = useState(0);
   const titles = natureCopy.titles[locale] ?? natureCopy.titles.ru;
@@ -14,23 +14,16 @@ export function AuthNature({ label, locale }) {
   const districtColumn = districtLabelColumn(locale);
 
   useEffect(() => {
-    const video = videoRef.current;
-    const canAutoplay = matchMedia('(min-width: 1025px) and (prefers-reduced-motion: no-preference)');
-    if (!canAutoplay.matches || navigator.connection?.saveData) return;
-
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting || !canAutoplay.matches) return;
-      observer.disconnect();
-      if (video.paused && video.currentTime === 0) video.play().catch(() => {});
-    }, { threshold: 0.55 });
-    observer.observe(video);
-    return () => observer.disconnect();
+    const preference = matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => { setReduceMotion(preference.matches); setScene(0); };
+    preference.addEventListener('change', update);
+    return () => preference.removeEventListener('change', update);
   }, []);
 
   return (
     <div className="auth-nature">
-      <video ref={videoRef} src={natureVideo} poster={naturePoster}
-        width="960" height="540" controls muted playsInline preload="none" aria-label={label}
+      <video key={reduceMotion ? 'poster' : 'play'} src={reduceMotion ? undefined : natureVideo} poster={naturePoster}
+        width="960" height="540" autoPlay={!reduceMotion} muted playsInline disablePictureInPicture disableRemotePlayback aria-label={label}
         aria-describedby={transcript}
         onTimeUpdate={event => setScene(natureCopy.starts.findLastIndex(start => start <= event.currentTarget.currentTime))}
       />
