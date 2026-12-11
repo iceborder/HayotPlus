@@ -1,0 +1,42 @@
+Valid schema 3.1.0 servers [{'url': '/'}]
+/ hayotplus.views.session_bootstrap
+/assets/{name} hayotplus.views.asset
+/api/v1/sos/ access-sos
+/api/v1/auth/otp/request/ access-otp-request
+/api/v1/auth/otp/verify/ access-otp-verify
+/api/v1/auth/token/refresh/ access-token-refresh
+/api/v1/auth/otp/session/ access-otp-session
+/api/v1/auth/telegram/session/ access-telegram-session
+/session-bootstrap unresolved (parameter samples may affect match)
+/api/v1/auth/web-registration/ access.web_registration.web_registration
+/api/v1/auth/web-registration/verify/ access.web_registration.registration_action
+/api/v1/auth/web-registration/complete/ access.web_registration.registration_action
+/api/v1/auth/web-registration/cancel/ access.web_registration.registration_action
+/api/v1/auth/phone/session/ access.web_registration.phone_login
+/api/v1/auth/token/revoke/ access-token-revoke
+/api/v1/login/ hayotplus.views.session_login
+/api/v1/demo/session/ hayotplus.views.demo_session
+/api/v1/demo/register/ hayotplus.views.demo_register
+/api/v1/demo/weather/ hayotplus.weather.weather_preview
+/api/v1/logout/ hayotplus.views.session_logout
+/api/v1/profile/ access-profile
+/api/v1/consents/ access-consents
+/api/v1/consents/{pk}/ access-consent-detail
+/api/v1/audit/ access-audit
+/api/v1/health/measurements/ measurement-list
+/api/v1/health/measurements/{pk}/ unresolved (parameter samples may affect match)
+/api/v1/health/trends/ measurement-trends
+/api/v1/air/current air-current
+/api/v1/advice/digest advice-digest
+/api/v1/profile/places/ access-places
+/api/v1/notifications/preferences/ notifications.views.PreferenceView
+/api/v1/notifications/broadcasts/ notifications.broadcasts.PublishedBroadcastsView
+/api/v1/notifications/broadcast-history/ notifications.broadcasts.BroadcastHistoryView
+/api/v1/notifications/broadcast-history/{pk}/feedback/ notifications.broadcasts.BroadcastFeedbackView
+/api/v1/health/symptoms/ journal.views.SymptomView
+/api/v1/health/timeline/ journal.views.TimelineView
+/api/v1/profile/medical/ journal.views.MedicalProfileView
+/api/v1/ops/broadcasts/ notifications.broadcasts.OperatorBroadcastsView
+/api/v1/ops/broadcasts/{pk}/approve/ notifications.broadcasts.BroadcastDecisionView
+/api/v1/admin/sources/ hayotplus.sources.SourceStatusView
+/api/v1/reports/health/ hayotplus.reports.health_report

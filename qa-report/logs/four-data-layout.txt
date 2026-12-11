@@ -1,0 +1,6 @@
+Chrome 390x844 delayed ready 1 layout shift sum 0.03461231598283495
+Chrome 390x844 delayed ready 2 layout shift sum 0.06294198927443632
+Chrome 390x844 delayed ready 3 layout shift sum 0.03461231598283495
+Chrome 390x844 delayed error 1 layout shift sum 0.0011892058313775526
+Chrome 390x844 delayed error 2 layout shift sum 0.0011892422888772202
+Chrome 390x844 delayed error 3 layout shift sum 0.0011892422888772202

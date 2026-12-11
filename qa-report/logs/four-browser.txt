@@ -1,0 +1,13 @@
+Node: 11 routes HTTP 200 with 11 distinct descriptions in initial HTML.
+Node: unknown route 404
+No JS: all four SOS instructions and 112 visible.
+Autoplay without gesture 390 /login [0.3178, False, True, True, False]
+Autoplay without gesture 390 /register [0.3181, False, True, True, False]
+Four locale descriptions and 200% text 390
+SOS cancellation verified
+Reduced motion poster verified
+Autoplay without gesture 1280 /login [0.325, False, True, True, False]
+Autoplay without gesture 1280 /register [0.3133, False, True, True, False]
+Four locale descriptions and 200% text 1280
+SOS cancellation verified
+Reduced motion poster verified

@@ -61,6 +61,7 @@ def bootstrap(request):
 @require_safe
 def web(request, asset=None):
     root = settings.TELEGRAM_PRESENTATION_DIST
+    status_code = 200
     if asset:
         suffix = Path(asset).suffix
         if re.fullmatch(r"[A-Za-z0-9_-]+\.[a-z0-9]+", asset) is None or suffix not in FILE_TYPES:
@@ -72,9 +73,18 @@ def web(request, asset=None):
         file, content_type, cache = root / "sos-worker.js", "text/javascript", "no-cache"
     else:
         file, content_type, cache = root / "index.html", "text/html", "no-cache"
+        route = request.path.strip("/")
+        aliases = {"account/accessibility": "accessibility", "doctors": "today", "appointments": "today",
+                   "account": "alerts" if request.GET.get("tab") == "alerts" else "today"}
+        route = aliases.get(route, route)
+        if route:
+            if re.fullmatch(r"[a-z]+(?:/[a-z]+)*", route) and (root / route / "index.html").is_file():
+                file = root / route / "index.html"
+            else:
+                status_code = 404
     try:
         response = video_response(request, file) if content_type == "video/mp4" else FileResponse(
-            file.open("rb"), content_type=content_type
+            file.open("rb"), content_type=content_type, status=status_code
         )
     except FileNotFoundError:
         raise Http404 from None

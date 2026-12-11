@@ -1,3 +1,4 @@
+import { pageDescription } from './page-descriptions.js';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { bootApp } from './app.js';
@@ -171,7 +172,8 @@ function App() {
   // Stage 6: keep <html lang> in sync with the active locale for screen readers.
   useEffect(() => {
     document.documentElement.lang = locale;
-  }, [locale]);
+    document.querySelector('meta[name="description"]').content = pageDescription(page, locale);
+  }, [page, locale]);
 
   useLayoutEffect(() => {
     const changeLanguage = event => setLocale(event.detail);

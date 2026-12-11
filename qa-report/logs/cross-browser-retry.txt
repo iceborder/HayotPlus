@@ -1,0 +1,36 @@
+GET session-bootstrap n=50 sequential p50/p95 ms 1.99 2.95
+firefox 151.0 / 200 944
+firefox 151.0 /air 200 2183
+firefox 151.0 /today 200 371
+firefox 151.0 /geomagnetic 200 316
+firefox 151.0 /sos 200 258
+firefox 151.0 /alerts 200 100
+firefox 151.0 /help 200 445
+firefox 151.0 /air/sources 200 618
+firefox 151.0 /accessibility 200 232
+firefox 151.0 /register 200 729
+firefox 151.0 /login 200 777
+webkit 26.5 / 200 944
+webkit 26.5 /air 200 2178
+webkit 26.5 /today 200 371
+webkit 26.5 /geomagnetic 200 308
+webkit 26.5 /sos 200 258
+webkit 26.5 /alerts 200 100
+webkit 26.5 /help 200 445
+webkit 26.5 /air/sources 200 618
+webkit 26.5 /accessibility 200 232
+webkit 26.5 /register 200 729
+webkit 26.5 /login 200 713
+chromium 158.0.8127.108 / 200 1069
+chromium 158.0.8127.108 /air 200 2313
+chromium 158.0.8127.108 /today 200 371
+chromium 158.0.8127.108 /geomagnetic 200 316
+chromium 158.0.8127.108 /sos 200 258
+chromium 158.0.8127.108 /alerts 200 100
+chromium 158.0.8127.108 /help 200 445
+chromium 158.0.8127.108 /air/sources 200 618
+chromium 158.0.8127.108 /accessibility 200 313
+chromium 158.0.8127.108 /register 200 729
+chromium 158.0.8127.108 /login 200 777
+127.0.0.1 403 invalid_credentials
+localhost 403 permission_denied

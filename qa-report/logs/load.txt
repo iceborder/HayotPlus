@@ -1,0 +1,9 @@
+GET session-bootstrap n=50 sequential p50/p95 ms 4.45 6.1
+(18774, '/') 4 workers n=40 {200: 40} 8.5 29.13
+(18773, '/session-bootstrap') 4 workers n=40 {200: 40} 10.28 20.31
+(18773, '/login') 4 workers n=40 {200: 40} 4.55 18.33
+(18773, '/sos') 4 workers n=40 {200: 40} 6.3 12.27
+(18774, '/') 4 workers n=40 {200: 40} 14.54 24.49
+(18773, '/session-bootstrap') 4 workers n=40 {200: 40} 11.6 23.42
+(18773, '/login') 4 workers n=40 {200: 40} 5.67 9.11
+(18773, '/sos') 4 workers n=40 {200: 40} 5.97 25.62

@@ -1,0 +1,415 @@
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\access\management\commands\run_registration_bot.py:1:1
+RUF012 Mutable default value for class attribute
+  --> backend\access\migrations\0001_initial.py:13:20
+RUF012 Mutable default value for class attribute
+  --> backend\access\migrations\0001_initial.py:17:18
+RUF012 Mutable default value for class attribute
+  --> backend\access\migrations\0002_append_only_audit.py:45:20
+RUF012 Mutable default value for class attribute
+  --> backend\access\migrations\0002_append_only_audit.py:46:18
+I001 [*] Import block is un-sorted or un-formatted
+ --> backend\access\migrations\0003_phoneidentity_otpchallenge.py:3:1
+RUF012 Mutable default value for class attribute
+  --> backend\access\migrations\0003_phoneidentity_otpchallenge.py:12:20
+RUF012 Mutable default value for class attribute
+  --> backend\access\migrations\0003_phoneidentity_otpchallenge.py:17:18
+RUF012 Mutable default value for class attribute
+  --> backend\access\migrations\0004_revokedrefresh_phoneidentity_verified_at_and_more.py:19:20
+RUF012 Mutable default value for class attribute
+  --> backend\access\migrations\0004_revokedrefresh_phoneidentity_verified_at_and_more.py:24:18
+RUF012 Mutable default value for class attribute
+  --> backend\access\migrations\0005_stafftotpstate.py:10:20
+RUF012 Mutable default value for class attribute
+  --> backend\access\migrations\0005_stafftotpstate.py:15:18
+I001 [*] Import block is un-sorted or un-formatted
+ --> backend\access\migrations\0006_sosevent.py:3:1
+RUF012 Mutable default value for class attribute
+  --> backend\access\migrations\0006_sosevent.py:12:20
+RUF012 Mutable default value for class attribute
+  --> backend\access\migrations\0006_sosevent.py:17:18
+RUF012 Mutable default value for class attribute
+  --> backend\access\migrations\0007_authattemptwindow.py:9:20
+RUF012 Mutable default value for class attribute
+  --> backend\access\migrations\0007_authattemptwindow.py:13:18
+RUF012 Mutable default value for class attribute
+  --> backend\access\migrations\0008_telegramidentity.py:10:20
+RUF012 Mutable default value for class attribute
+  --> backend\access\migrations\0008_telegramidentity.py:15:18
+I001 [*] Import block is un-sorted or un-formatted
+ --> backend\access\migrations\0009_web_registration.py:3:1
+RUF012 Mutable default value for class attribute
+  --> backend\access\migrations\0009_web_registration.py:10:20
+RUF012 Mutable default value for class attribute
+  --> backend\access\migrations\0009_web_registration.py:14:18
+I001 [*] Import block is un-sorted or un-formatted
+ --> backend\access\models.py:1:1
+RUF012 Mutable default value for class attribute
+  --> backend\access\models.py:75:19
+RUF012 Mutable default value for class attribute
+  --> backend\access\models.py:76:23
+RUF012 Mutable default value for class attribute
+   --> backend\access\models.py:93:23
+RUF012 Mutable default value for class attribute
+   --> backend\access\models.py:114:19
+RUF012 Mutable default value for class attribute
+   --> backend\access\models.py:157:23
+UP017 [*] Use `datetime.UTC` alias
+  --> backend\access\refresh.py:60:101
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\access\registration_bot.py:1:1
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\access\registration_webhook.py:1:1
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\access\services.py:1:1
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\access\sos.py:1:1
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\access\staff_auth.py:1:1
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\access\telegram_auth.py:1:1
+I001 [*] Import block is un-sorted or un-formatted
+ --> backend\access\test_telegram_auth.py:1:1
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\access\test_web_registration.py:1:1
+RUF012 Mutable default value for class attribute
+   --> backend\access\test_web_registration.py:292:17
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\access\tests.py:1:1
+I001 [*] Import block is un-sorted or un-formatted
+ --> backend\access\urls.py:1:1
+RUF012 Mutable default value for class attribute
+  --> backend\access\views.py:53:26
+RUF012 Mutable default value for class attribute
+  --> backend\access\views.py:70:26
+RUF012 Mutable default value for class attribute
+  --> backend\access\views.py:89:30
+RUF012 Mutable default value for class attribute
+  --> backend\access\views.py:90:26
+UP017 [*] Use `datetime.UTC` alias
+   --> backend\access\views.py:106:61
+RUF012 Mutable default value for class attribute
+   --> backend\access\views.py:137:26
+RUF012 Mutable default value for class attribute
+   --> backend\access\views.py:178:26
+RUF012 Mutable default value for class attribute
+   --> backend\access\views.py:204:26
+RUF012 Mutable default value for class attribute
+   --> backend\access\views.py:213:26
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\access\web_registration.py:1:1
+I001 [*] Import block is un-sorted or un-formatted
+ --> backend\access\web_registration_urls.py:1:1
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\appointments\catalog.py:1:1
+SIM102 Use a single `if` statement instead of nested `if` statements
+  --> backend\appointments\catalog.py:39:9
+I001 [*] Import block is un-sorted or un-formatted
+ --> backend\appointments\management\commands\clinic_staff.py:1:1
+I001 [*] Import block is un-sorted or un-formatted
+ --> backend\appointments\migrations\0001_initial.py:3:1
+RUF012 Mutable default value for class attribute
+  --> backend\appointments\migrations\0001_initial.py:13:20
+RUF012 Mutable default value for class attribute
+  --> backend\appointments\migrations\0001_initial.py:17:18
+I001 [*] Import block is un-sorted or un-formatted
+ --> backend\appointments\migrations\0002_rescheduleoffer.py:3:1
+RUF012 Mutable default value for class attribute
+  --> backend\appointments\migrations\0002_rescheduleoffer.py:10:20
+RUF012 Mutable default value for class attribute
+  --> backend\appointments\migrations\0002_rescheduleoffer.py:14:18
+RUF012 Mutable default value for class attribute
+  --> backend\appointments\migrations\0003_districtreference_clinic_latitude_clinic_longitude_and_more.py:9:20
+RUF012 Mutable default value for class attribute
+  --> backend\appointments\migrations\0003_districtreference_clinic_latitude_clinic_longitude_and_more.py:14:18
+RUF012 Mutable default value for class attribute
+  --> backend\appointments\migrations\0004_slot_is_open.py:8:20
+RUF012 Mutable default value for class attribute
+  --> backend\appointments\migrations\0004_slot_is_open.py:12:18
+RUF012 Mutable default value for class attribute
+  --> backend\appointments\migrations\0005_clinic_draft_id_doctor_draft_id_catalogverification.py:9:20
+RUF012 Mutable default value for class attribute
+  --> backend\appointments\migrations\0005_clinic_draft_id_doctor_draft_id_catalogverification.py:14:18
+RUF012 Mutable default value for class attribute
+  --> backend\appointments\migrations\0006_appointment_cancellation_reason_and_more.py:8:20
+RUF012 Mutable default value for class attribute
+  --> backend\appointments\migrations\0006_appointment_cancellation_reason_and_more.py:12:18
+RUF012 Mutable default value for class attribute
+  --> backend\appointments\migrations\0007_reminder_due_index.py:9:20
+RUF012 Mutable default value for class attribute
+  --> backend\appointments\migrations\0007_reminder_due_index.py:14:18
+RUF012 Mutable default value for class attribute
+  --> backend\appointments\models.py:19:23
+RUF012 Mutable default value for class attribute
+  --> backend\appointments\models.py:36:23
+RUF012 Mutable default value for class attribute
+  --> backend\appointments\models.py:60:19
+RUF012 Mutable default value for class attribute
+  --> backend\appointments\models.py:70:23
+RUF012 Mutable default value for class attribute
+   --> backend\appointments\models.py:110:19
+RUF012 Mutable default value for class attribute
+   --> backend\appointments\models.py:112:23
+RUF012 Mutable default value for class attribute
+   --> backend\appointments\models.py:131:23
+RUF012 Mutable default value for class attribute
+   --> backend\appointments\models.py:154:23
+I001 [*] Import block is un-sorted or un-formatted
+ --> backend\appointments\offers.py:1:1
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\appointments\search.py:1:1
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\appointments\serializers.py:1:1
+UP017 [*] Use `datetime.UTC` alias
+   --> backend\appointments\serializers.py:124:60
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\appointments\services.py:1:1
+I001 [*] Import block is un-sorted or un-formatted
+ --> backend\appointments\test_catalog_drafts.py:1:1
+UP017 [*] Use `datetime.UTC` alias
+  --> backend\appointments\test_search.py:15:54
+I001 [*] Import block is un-sorted or un-formatted
+ --> backend\appointments\test_urls.py:3:1
+F401 [*] `hayotplus.urls.handler400` imported but unused
+ --> backend\appointments\test_urls.py:5:28
+F401 [*] `hayotplus.urls.handler403` imported but unused
+ --> backend\appointments\test_urls.py:5:40
+F401 [*] `hayotplus.urls.handler404` imported but unused
+ --> backend\appointments\test_urls.py:5:52
+F401 [*] `hayotplus.urls.handler500` imported but unused
+ --> backend\appointments\test_urls.py:5:64
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\appointments\tests.py:1:1
+UP017 [*] Use `datetime.UTC` alias
+   --> backend\appointments\tests.py:183:50
+UP017 [*] Use `datetime.UTC` alias
+   --> backend\appointments\tests.py:240:49
+RUF012 Mutable default value for class attribute
+   --> backend\appointments\tests.py:452:17
+I001 [*] Import block is un-sorted or un-formatted
+ --> backend\appointments\urls.py:1:1
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\appointments\views.py:1:1
+I001 [*] Import block is un-sorted or un-formatted
+ --> backend\demo.py:2:1
+I001 [*] Import block is un-sorted or un-formatted
+ --> backend\environment\air.py:1:1
+UP017 [*] Use `datetime.UTC` alias
+  --> backend\environment\air.py:48:54
+UP017 [*] Use `datetime.UTC` alias
+  --> backend\environment\management\commands\seed_demo_air.py:22:65
+RUF012 Mutable default value for class attribute
+  --> backend\environment\migrations\0001_initial.py:10:20
+RUF012 Mutable default value for class attribute
+  --> backend\environment\migrations\0001_initial.py:13:18
+RUF012 Mutable default value for class attribute
+  --> backend\environment\models.py:17:23
+UP017 [*] Use `datetime.UTC` alias
+  --> backend\environment\tests.py:58:46
+I001 [*] Import block is un-sorted or un-formatted
+ --> backend\environment\urls.py:1:1
+SIM102 Use a single `if` statement instead of nested `if` statements
+  --> backend\hayotplus\http.py:59:9
+I001 [*] Import block is un-sorted or un-formatted
+ --> backend\hayotplus\project_env.py:1:1
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\hayotplus\reports.py:1:1
+TRY004 Prefer `TypeError` exception for invalid type
+  --> backend\hayotplus\settings.py:72:9
+I001 [*] Import block is un-sorted or un-formatted
+ --> backend\hayotplus\settings_presentation.py:3:1
+RUF100 [*] Unused `noqa` directive (non-enabled: `F403`)
+ --> backend\hayotplus\settings_presentation.py:8:26
+I001 [*] Import block is un-sorted or un-formatted
+ --> backend\hayotplus\settings_production.py:2:1
+I001 [*] Import block is un-sorted or un-formatted
+ --> backend\hayotplus\settings_telegram_presentation.py:3:1
+RUF100 [*] Unused `noqa` directive (non-enabled: `F403`)
+ --> backend\hayotplus\settings_telegram_presentation.py:8:39
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\hayotplus\sources.py:1:1
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\hayotplus\telegram_presentation_urls.py:1:1
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\hayotplus\test_cabinet.py:1:1
+SIM115 Use a context manager for opening files
+  --> backend\hayotplus\test_production_validation.py:14:21
+SIM117 Use a single `with` statement with multiple contexts instead of nested `with` statements
+  --> backend\hayotplus\test_production_validation.py:26:9
+SIM117 Use a single `with` statement with multiple contexts instead of nested `with` statements
+  --> backend\hayotplus\test_production_validation.py:35:13
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\hayotplus\test_release.py:1:1
+RUF012 Mutable default value for class attribute
+  --> backend\hayotplus\test_release.py:64:17
+I001 [*] Import block is un-sorted or un-formatted
+ --> backend\hayotplus\test_reports.py:1:1
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\hayotplus\test_sources.py:1:1
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\hayotplus\test_staff.py:1:1
+I001 [*] Import block is un-sorted or un-formatted
+ --> backend\hayotplus\test_telegram_presentation.py:1:1
+I001 [*] Import block is un-sorted or un-formatted
+ --> backend\hayotplus\urls.py:1:1
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\hayotplus\views.py:1:1
+SIM117 Use a single `with` statement with multiple contexts instead of nested `with` statements
+  --> backend\hayotplus\weather.py:28:9
+UP017 [*] Use `datetime.UTC` alias
+  --> backend\hayotplus\weather_mcp.py:88:93
+I001 [*] Import block is un-sorted or un-formatted
+ --> backend\health\migrations\0001_initial.py:3:1
+RUF012 Mutable default value for class attribute
+  --> backend\health\migrations\0001_initial.py:13:20
+RUF012 Mutable default value for class attribute
+  --> backend\health\migrations\0001_initial.py:17:18
+RUF012 Mutable default value for class attribute
+  --> backend\health\models.py:30:23
+RUF012 Mutable default value for class attribute
+  --> backend\health\models.py:45:19
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\health\postgres_replay_check.py:3:1
+RUF012 Mutable default value for class attribute
+  --> backend\health\postgres_replay_check.py:22:17
+I001 [*] Import block is un-sorted or un-formatted
+ --> backend\health\serializers.py:1:1
+UP017 [*] Use `datetime.UTC` alias
+  --> backend\health\serializers.py:38:56
+SIM102 Use a single `if` statement instead of nested `if` statements
+  --> backend\health\serializers.py:60:13
+UP017 [*] Use `datetime.UTC` alias
+  --> backend\health\serializers.py:74:62
+RUF012 Mutable default value for class attribute
+  --> backend\health\serializers.py:78:18
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\health\tests.py:1:1
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\health\views.py:1:1
+RUF012 Mutable default value for class attribute
+  --> backend\health\views.py:42:26
+RUF012 Mutable default value for class attribute
+  --> backend\health\views.py:85:26
+I001 [*] Import block is un-sorted or un-formatted
+ --> backend\journal\migrations\0001_initial.py:3:1
+RUF012 Mutable default value for class attribute
+  --> backend\journal\migrations\0001_initial.py:13:20
+RUF012 Mutable default value for class attribute
+  --> backend\journal\migrations\0001_initial.py:17:18
+RUF012 Mutable default value for class attribute
+  --> backend\journal\models.py:22:19
+RUF012 Mutable default value for class attribute
+  --> backend\journal\models.py:23:23
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\journal\tests.py:1:1
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\journal\views.py:1:1
+UP017 [*] Use `datetime.UTC` alias
+  --> backend\journal\views.py:29:62
+UP017 [*] Use `datetime.UTC` alias
+  --> backend\journal\views.py:43:62
+RUF012 Mutable default value for class attribute
+  --> backend\journal\views.py:47:18
+UP017 [*] Use `datetime.UTC` alias
+  --> backend\journal\views.py:77:62
+RUF012 Mutable default value for class attribute
+  --> backend\journal\views.py:81:18
+RUF012 Mutable default value for class attribute
+   --> backend\journal\views.py:122:18
+RUF012 Mutable default value for class attribute
+   --> backend\journal\views.py:123:24
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\notifications\broadcasts.py:1:1
+I001 [*] Import block is un-sorted or un-formatted
+ --> backend\notifications\migrations\0001_initial.py:3:1
+RUF012 Mutable default value for class attribute
+  --> backend\notifications\migrations\0001_initial.py:13:20
+RUF012 Mutable default value for class attribute
+  --> backend\notifications\migrations\0001_initial.py:17:18
+RUF012 Mutable default value for class attribute
+  --> backend\notifications\migrations\0002_broadcast.py:11:20
+RUF012 Mutable default value for class attribute
+  --> backend\notifications\migrations\0002_broadcast.py:16:18
+I001 [*] Import block is un-sorted or un-formatted
+ --> backend\notifications\migrations\0003_reminderdelivery.py:3:1
+RUF012 Mutable default value for class attribute
+  --> backend\notifications\migrations\0003_reminderdelivery.py:10:20
+RUF012 Mutable default value for class attribute
+  --> backend\notifications\migrations\0003_reminderdelivery.py:15:18
+RUF012 Mutable default value for class attribute
+  --> backend\notifications\migrations\0004_broadcastfeedback.py:10:20
+RUF012 Mutable default value for class attribute
+  --> backend\notifications\migrations\0004_broadcastfeedback.py:15:18
+RUF012 Mutable default value for class attribute
+  --> backend\notifications\models.py:25:23
+RUF012 Mutable default value for class attribute
+  --> backend\notifications\models.py:50:23
+RUF012 Mutable default value for class attribute
+  --> backend\notifications\models.py:62:23
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\notifications\reminders.py:1:1
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\notifications\test_reminders.py:1:1
+UP017 [*] Use `datetime.UTC` alias
+  --> backend\notifications\test_reminders.py:21:40
+RUF012 Mutable default value for class attribute
+   --> backend\notifications\test_reminders.py:129:17
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\notifications\tests.py:1:1
+UP017 [*] Use `datetime.UTC` alias
+  --> backend\notifications\tests.py:28:54
+I001 [*] Import block is un-sorted or un-formatted
+ --> backend\notifications\urls.py:1:1
+I001 [*] Import block is un-sorted or un-formatted
+  --> backend\notifications\views.py:1:1
+UP009 [*] UTF-8 encoding declaration is unnecessary
+ --> bot\main.py:1:1
+UP031 Use format specifiers instead of percent format
+   --> bot\main.py:420:12
+UP031 Use format specifiers instead of percent format
+   --> bot\main.py:645:32
+UP031 Use format specifiers instead of percent format
+   --> bot\main.py:647:32
+UP031 Use format specifiers instead of percent format
+   --> bot\main.py:649:32
+UP031 Use format specifiers instead of percent format
+   --> bot\main.py:672:12
+SIM103 Return the negated condition directly
+   --> bot\main.py:682:5
+BLE001 Do not catch blind exception: `Exception`
+   --> bot\main.py:966:16
+UP031 Use format specifiers instead of percent format
+   --> bot\main.py:967:19
+RUF100 [*] Unused `noqa` directive (non-enabled: `D102`)
+    --> bot\main.py:1013:64
+UP031 Use format specifiers instead of percent format
+    --> bot\main.py:1048:38
+UP031 Use format specifiers instead of percent format
+    --> bot\main.py:1048:62
+UP031 Use format specifiers instead of percent format
+    --> bot\main.py:1051:15
+UP031 Use format specifiers instead of percent format
+    --> bot\main.py:1215:15
+UP031 Use format specifiers instead of percent format
+    --> bot\main.py:1216:11
+UP031 Use format specifiers instead of percent format
+    --> bot\main.py:1266:15
+I001 [*] Import block is un-sorted or un-formatted
+  --> infra\check_split_services.py:3:1
+I001 [*] Import block is un-sorted or un-formatted
+ --> infra\recovery_probe.py:3:1
+I001 [*] Import block is un-sorted or un-formatted
+  --> infra\recovery_probe.py:35:5
+I001 [*] Import block is un-sorted or un-formatted
+  --> infra\verify_postgres.py:3:1
+F541 [*] f-string without any placeholders
+   --> infra\verify_postgres.py:205:30
+I001 [*] Import block is un-sorted or un-formatted
+  --> infra\verify_release.py:2:1
+UP017 [*] Use `datetime.UTC` alias
+  --> infra\verify_release.py:24:68
+UP017 [*] Use `datetime.UTC` alias
+  --> infra\verify_release.py:31:34
+PLW1510 `subprocess.run` without explicit `check` argument
+  --> infra\verify_release.py:39:23
+Found 207 errors.

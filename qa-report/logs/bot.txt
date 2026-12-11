@@ -1,0 +1,53 @@
+PASS start ru
+PASS start uz
+PASS start en
+PASS persistent menu on message
+PASS air synthetic mark
+PASS weather synthetic mark
+PASS menu weather works
+PASS group chat ignored
+PASS buy blocked without consent
+PASS no invoice without consent
+PASS terms version shown
+PASS consent saved
+PASS invoice opened after consent
+PASS precheckout forged payload rejected
+PASS precheckout valid ok
+PASS precheckout retry keeps original decision
+PASS existing invoice cannot be replaced
+PASS precheckout wrong user rejected
+PASS precheckout wrong amount rejected
+PASS precheckout bad payload rejected
+PASS second checkout reserved out
+PASS repeated confirm does not re-invoice
+PASS reservation survives repeated confirm
+PASS no second invoice payload
+PASS unlocked after payment
+PASS duplicate payment idempotent
+PASS empty charge id rejected
+PASS paid menu opens report
+PASS refund closes access
+PASS duplicate refund idempotent
+PASS refund without from uses chat id
+PASS replay after refund does not unlock
+PASS report paywalled after refund
+PASS refunded invoice can be replaced
+PASS old payment remains refunded after replacement
+PASS poll failure leaves failed update unacknowledged
+PASS poll retry processes failed update first
+PASS emergency help free
+PASS public /start presentation ru
+PASS Telegram Mini App on /start presentation ru
+PASS public /help ru
+PASS Telegram Mini App on /help ru
+PASS public /start presentation uz
+PASS Telegram Mini App on /start presentation uz
+PASS public /help uz
+PASS Telegram Mini App on /help uz
+PASS public /start presentation en
+PASS Telegram Mini App on /start presentation en
+PASS public /help en
+PASS Telegram Mini App on /help en
+PASS public demo does not route payments
+PASS public transport blocks payment methods
+Total: 52, failed: 0

@@ -1,0 +1,89 @@
+2026-12-11 17:56:39.983 +05 [11792] LOG:  starting PostgreSQL 18.1 on x86_64-windows, compiled by msvc-19.44.35221, 64-bit
+2026-12-11 17:56:39.984 +05 [11792] LOG:  listening on IPv4 address "127.0.0.1", port 56433
+2026-12-11 17:56:40.059 +05 [16836] LOG:  database system was interrupted; last known up at 2026-12-11 17:56:31 +05
+2026-12-11 17:56:51.227 +05 [16836] FATAL:  could not restore file "00000002.history" from archive: child process was terminated by exception 0xC0000005
+2026-12-11 17:56:51.230 +05 [11792] LOG:  startup process (PID 16836) exited with exit code 1
+2026-12-11 17:56:51.230 +05 [11792] LOG:  aborting startup due to startup process failure
+2026-12-11 17:56:51.231 +05 [11792] LOG:  database system is shut down
+
+postgres (PostgreSQL) 18.1
+The files belonging to this database system will be owned by user "comingUZ".
+This user must also own the server process.
+
+The database cluster will be initialized with locale "C".
+The default text search configuration will be set to "english".
+
+Data page checksums are enabled.
+
+creating directory C:/Users/ismoi/Documents/HayotPlus/.local/beta-qa-dec11/.local/pg-recovery-work/hayotplus-pg-check-soa1ww2c/data ... ok
+creating subdirectories ... ok
+selecting dynamic shared memory implementation ... windows
+selecting default "max_connections" ... 20
+selecting default "shared_buffers" ... 400kB
+selecting default time zone ... Asia/Tashkent
+creating configuration files ... ok
+running bootstrap script ... ok
+performing post-bootstrap initialization ... ok
+syncing data to disk ... ok
+
+Success. You can now start the database server using:
+
+    ^"C^:^\Program^ Files^\PostgreSQL^\18^\bin^\pg^_ctl^" -D ^"C^:^\Users^\ismoi^\Documents^\HayotPlus^\^.local^\beta^-qa^-dec11^\^.local^\pg^-recovery^-work^\hayotplus^-pg^-check^-soa1ww2c^\data^" -l logfile start
+
+Operations to perform:
+  Apply all migrations: access, appointments, auth, contenttypes, environment, health, journal, notifications, sessions
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying auth.0001_initial... OK
+  Applying access.0001_initial... OK
+  Applying access.0002_append_only_audit... OK
+  Applying access.0003_phoneidentity_otpchallenge... OK
+  Applying access.0004_revokedrefresh_phoneidentity_verified_at_and_more... OK
+  Applying access.0005_stafftotpstate... OK
+  Applying access.0006_sosevent... OK
+  Applying access.0007_authattemptwindow... OK
+  Applying access.0008_telegramidentity... OK
+  Applying access.0009_web_registration... OK
+  Applying appointments.0001_initial... OK
+  Applying appointments.0002_rescheduleoffer... OK
+  Applying appointments.0003_districtreference_clinic_latitude_clinic_longitude_and_more... OK
+  Applying appointments.0004_slot_is_open... OK
+  Applying appointments.0005_clinic_draft_id_doctor_draft_id_catalogverification... OK
+  Applying appointments.0006_appointment_cancellation_reason_and_more... OK
+  Applying appointments.0007_reminder_due_index... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying environment.0001_initial... OK
+  Applying health.0001_initial... OK
+  Applying journal.0001_initial... OK
+  Applying notifications.0001_initial... OK
+  Applying notifications.0002_broadcast... OK
+  Applying notifications.0003_reminderdelivery... OK
+  Applying notifications.0004_broadcastfeedback... OK
+  Applying sessions.0001_initial... OK
+No changes detected
+System check identified no issues (0 silenced).
+backup successfully verified
+Traceback (most recent call last):
+  File "C:\Users\ismoi\Documents\HayotPlus\.local\beta-qa-dec11\infra\verify_postgres.py", line 241, in <module>
+    verify(options.pg_bin, recovery=options.recovery, split_services=options.split_services)
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ismoi\Documents\HayotPlus\.local\beta-qa-dec11\infra\verify_postgres.py", line 213, in verify
+    recovery_drill(pg_ctl, postgres, directory, env)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ismoi\Documents\HayotPlus\.local\beta-qa-dec11\infra\verify_postgres.py", line 137, in recovery_drill
+    run(pg_ctl, "-D", restored, "-l", recovery_log, "-w", "-t", "45", "start", env=restored_env)
+    ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ismoi\Documents\HayotPlus\.local\beta-qa-dec11\infra\verify_postgres.py", line 51, in run
+    raise subprocess.CalledProcessError(completed.returncode, completed.args)
+subprocess.CalledProcessError: Command '(WindowsPath('C:/Program Files/PostgreSQL/18/bin/pg_ctl.exe'), '-D', WindowsPath('C:/Users/ismoi/Documents/HayotPlus/.local/beta-qa-dec11/.local/pg-recovery-work/hayotplus-pg-check-soa1ww2c/restored'), '-l', WindowsPath('C:/Users/ismoi/Documents/HayotPlus/.local/beta-qa-dec11/.local/pg-recovery-work/hayotplus-pg-check-soa1ww2c/recovery.log'), '-w', '-t', '45', 'start')' returned non-zero exit status 1.
