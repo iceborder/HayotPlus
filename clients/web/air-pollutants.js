@@ -104,6 +104,6 @@ export function hourlyPoints(hourly, currentTime, count, direction = 'past', met
   return Array.from({ length: count }, (_, index) => {
     const time = direction === 'past' ? end - (count - 1 - index) * hourMs : end + (index + 1) * hourMs;
     const value = byTime.get(time) ?? null;
-    return { time, value: Number.isFinite(value) && value >= 0 ? value : null };
+    return { time, value: Number.isFinite(value) && (metric === 'apparent_temperature' || value >= 0) ? value : null };
   });
 }

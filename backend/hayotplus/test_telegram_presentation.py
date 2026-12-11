@@ -29,11 +29,12 @@ class TelegramPresentationTests(TestCase):
             (root / "assets" / "index-example.js").write_text("void 0", encoding="utf-8")
             (root / "assets" / "nature-example.mp4").write_bytes(b"1234567890")
             with self.settings(TELEGRAM_PRESENTATION_DIST=root, MIDDLEWARE=[]):
-                for route in ("/", "/login", "/register", "/sos"):
+                for route in ("/", "/login", "/register", "/sos", "/geomagnetic"):
                     with closing(self.client.get(route)) as response:
                         self.assertEqual(response.status_code, 200)
                         self.assertIn("no-cache", response["Cache-Control"])
                         self.assertIn("https://telegram.org", response["Content-Security-Policy"])
+                        self.assertIn("https://services.swpc.noaa.gov", response["Content-Security-Policy"])
                 with closing(self.client.get("/assets/index-example.js")) as response:
                     self.assertEqual(response.status_code, 200)
                     self.assertIn("immutable", response["Cache-Control"])

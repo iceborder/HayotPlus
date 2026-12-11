@@ -90,7 +90,7 @@ createServer((incoming, outgoing) => {
   stream.on('open', () => {
     outgoing.writeHead(shell && !isRoute ? 404 : 200, {
       'Content-Type': asset[1],
-      'Content-Security-Policy': "default-src 'self'; script-src 'self' https://telegram.org; connect-src 'self' https://air-quality-api.open-meteo.com https://api.open-meteo.com; form-action 'self'; frame-ancestors 'none'",
+      'Content-Security-Policy': "default-src 'self'; script-src 'self' https://telegram.org; connect-src 'self' https://air-quality-api.open-meteo.com https://api.open-meteo.com https://services.swpc.noaa.gov; form-action 'self'; frame-ancestors 'none'",
       'X-Content-Type-Options': 'nosniff',
       'Cache-Control': builtAsset ? 'public, max-age=31536000, immutable' : 'no-cache',
     });

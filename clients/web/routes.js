@@ -1,6 +1,6 @@
 export const guideRoutes = ['/air/sources', '/accessibility', '/help'];
 export const authRoutes = ['/login', '/register'];
-export const routes = ['/', '/air', '/alerts', '/today', '/sos', ...guideRoutes, ...authRoutes];
+export const routes = ['/', '/air', '/alerts', '/today', '/geomagnetic', '/sos', ...guideRoutes, ...authRoutes];
 
 export function cleanPath(path) {
   return path.replace(/\/+$/, '') || '/';

@@ -7,7 +7,7 @@ import { staticDemo } from './session-api.js';
 const copy = {
   ru: {
     brand: ['Hayot', 'Plus'], skip: 'К основному содержанию', nav: 'Основная навигация',
-    air: 'Воздух', weather: 'Погода', today: 'Сегодня', sos: 'SOS',
+    air: 'Воздух', weather: 'Погода', today: 'Сегодня', geomagnetic: 'Магнитные бури', sos: 'SOS',
     language: 'Язык интерфейса', a11y: 'Доступность: размер текста и контраст',
     textSize: 'Размер текста', contrast: 'Высокий контраст',
     city: 'Ташкент · Узбекистан', headline: 'Дышите свободнее.',
@@ -18,7 +18,7 @@ const copy = {
   },
   'uz-Latn': {
     brand: ['Hayot', 'Plus'], skip: 'Asosiy mazmunga o‘tish', nav: 'Asosiy navigatsiya',
-    air: 'Havo', weather: 'Ob-havo', today: 'Bugun', sos: 'SOS',
+    air: 'Havo', weather: 'Ob-havo', today: 'Bugun', geomagnetic: 'Magnit bo‘ronlari', sos: 'SOS',
     language: 'Interfeys tili', a11y: 'Maxsus imkoniyatlar: matn o‘lchami va kontrast',
     textSize: 'Matn o‘lchami', contrast: 'Yuqori kontrast',
     city: 'Toshkent · O‘zbekiston', headline: 'Erkin nafas oling.',
@@ -29,7 +29,7 @@ const copy = {
   },
   en: {
     brand: ['Hayot', 'Plus'], skip: 'Skip to main content', nav: 'Main navigation',
-    air: 'Air', weather: 'Weather', today: 'Today', sos: 'SOS',
+    air: 'Air', weather: 'Weather', today: 'Today', geomagnetic: 'Geomagnetic storms', sos: 'SOS',
     language: 'Interface language', a11y: 'Accessibility: text size and contrast',
     textSize: 'Text size', contrast: 'High contrast',
     city: 'Tashkent · Uzbekistan', headline: 'Breathe easier.',
@@ -40,7 +40,7 @@ const copy = {
   },
   'uz-Cyrl': {
     brand: ['Hayot', 'Plus'], skip: 'Асосий мазмунга ўтиш', nav: 'Асосий навигация',
-    air: 'Ҳаво', weather: 'Об-ҳаво', today: 'Бугун', sos: 'SOS',
+    air: 'Ҳаво', weather: 'Об-ҳаво', today: 'Бугун', geomagnetic: 'Магнит бўронлари', sos: 'SOS',
     language: 'Интерфейс тили', a11y: 'Махсус имкониятлар: матн ўлчами ва контраст',
     textSize: 'Матн ўлчами', contrast: 'Юқори контраст',
     city: 'Тошкент · Ўзбекистон', headline: 'Эркин нафас олинг.',
@@ -96,6 +96,7 @@ export function Header({ page, exactPage, locale, textSize, highContrast, onPref
           <a href="/air" aria-current={current('/air')}>{t.air}</a>
           <a href="/">{t.weather}</a>
           <a href="/today" aria-current={current('/today')}>{t.today}</a>
+          <a href="/geomagnetic" aria-current={current('/geomagnetic')}>{t.geomagnetic}</a>
           {!staticDemo && <a className="header-login" href="/login" aria-current={current('/login')}>{signedIn ? authLabels(locale).account : authLabels(locale).login}</a>}
           {staticDemo && import.meta.env.VITE_HAYOTPLUS_REGISTRATION_URL && (
             <a className="header-login" href={import.meta.env.VITE_HAYOTPLUS_REGISTRATION_URL}>{authLabels(locale).register}</a>

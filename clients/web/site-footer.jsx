@@ -44,7 +44,7 @@ export function Footer({ locale, page }) {
   const guide = guideLabels(locale);
   const sections = [
     ['/today', navigation.today], ['/', navigation.weather],
-    ['/air', navigation.air], ['/alerts', labels(locale).alerts], ['/sos', navigation.sos],
+    ['/air', navigation.air], ['/geomagnetic', navigation.geomagnetic], ['/alerts', labels(locale).alerts], ['/sos', navigation.sos],
   ];
   const resources = [
     ['/air/sources', guide.sources], ['/help', guide.help],
