@@ -1,0 +1,14 @@
+GET/HEAD / 200
+GET/HEAD /today 200
+GET/HEAD /login 200
+GET/HEAD /register 200
+GET/HEAD /sos 200
+GET/HEAD /air 200
+GET/HEAD /air/sources 200
+GET/HEAD /help 200
+GET/HEAD /alerts 200
+GET/HEAD /accessibility 200
+GET/HEAD /geomagnetic 200
+GET/HEAD /account?tab=alerts 200
+GET/HEAD /appointments 200
+GET/HEAD /qa-missing 404

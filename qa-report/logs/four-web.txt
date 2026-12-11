@@ -1,0 +1,44 @@
+✔ contract payload keeps value, unit, source, station, quality and server freshness (11.636ms)
+✔ ФВ-033: zero is a reading, a missing observation is not (3.4944ms)
+✔ a value without a unit, or an empty value, is not shown as a reading (6.9678ms)
+✔ ФВ-035: without a valid time the freshness is unknown and nothing is scheduled (1.2743ms)
+✔ ФВ-036: a missing station stays empty so the row is omitted (3.6837ms)
+✔ an unexpected server freshness is not presented as fresh or stale (0.3438ms)
+✔ ФВ-034: a fresh observation schedules one new request around the boundary (0.5144ms)
+✔ AQI overview and pollutant card agree at a fractional mean and reject duplicate hours (21.2093ms)
+✔ PM2.5 AQI hits every EPA category boundary (1.3881ms)
+✔ getCategory maps PM2.5 concentrations and rejects invalid values (0.9814ms)
+✔ compareToWho uses the 24 h mean against 15 and the optional annual mean against 5 (0.9668ms)
+✔ getFreshness follows the AC-07 wording: fresh, aged, stale at 90 minutes, hidden past 3 hours (5.3288ms)
+✔ the reference AQI hides when the 24 completed hours have a gap (D-42) (2.2108ms)
+✔ the loader dedupes concurrent requests, caches for 10 minutes and honours bypass (2.7774ms)
+✔ a failed or malformed exchange is never cached and the next load retries (2.3814ms)
+✔ the eight-second timeout also aborts a stalled response body (14.7129ms)
+✔ sensitive air and strong wind have priority ahead of clothing and precipitation (26.3048ms)
+✔ clothing boundaries, 50% precipitation, 30 km/h and Tashkent midnight are handled (3.0613ms)
+✔ next 24 full hours exclude the current partial hour and use earliest of two identical minima (5.5909ms)
+✔ each air category remains explicit and unavailable data yields no invented advice (22.9604ms)
+✔ calendar starts on the current Tashkent date and looks weather up by date (19.5294ms)
+✔ daily CAMS values require 24 hours; zero counts and incomplete days are excluded from ranking (19.2252ms)
+✔ equally cold days retain the first day and ignore absent values (0.9139ms)
+✔ NOAA estimates use completed three-hour UTC windows and preserve zero (6.3535ms)
+✔ hourly model history accepts sub-zero temperatures but rejects negative PM2.5 (8.9844ms)
+✔ model timestamps reject invalid calendar dates and rolled-over clock values (13.0395ms)
+✔ temperatures preserve hundredths near zero in each site locale (65.3331ms)
+✔ remaining-day precipitation peak can occur after the three nearest intervals (1.6591ms)
+✔ PM2.5 AQI brackets include exact boundaries, interpolation and values above 500 (1.2368ms)
+✔ air history takes the 24 completed Tashkent hours and uses the modeled mean (1.5183ms)
+✔ temperature chart starts on the next available hour and preserves gaps and zero (1.9968ms)
+✔ weather code and outfit boundaries select sensible fallback states (0.6315ms)
+✔ health settings change advice by one step without changing notification eligibility (2.9571ms)
+✔ browser delivery uses approved, real and active messages and keeps the original text (6.9071ms)
+✔ browser delivery respects the Tashkent quiet hours and three-per-day cap (0.7159ms)
+✔ local web proxy forwards same-origin form posts on both loopback names (466.6143ms)
+ℹ tests 36
+ℹ suites 0
+ℹ pass 36
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1166.0744

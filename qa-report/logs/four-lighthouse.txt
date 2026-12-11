@@ -1,0 +1,6 @@
+today 1 CLS 0.043818981894323136 meta-description 1
+login 1 CLS 0.02382356041084106 meta-description 1
+today 2 CLS 0.01375686769638858 meta-description 1
+login 2 CLS 0.08789226009568395 meta-description 1
+today 3 CLS 0.01375686769638858 meta-description 1
+login 3 CLS 0 meta-description 1
