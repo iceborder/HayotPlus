@@ -1,3 +1,5 @@
+import { routes } from './routes.js';
+import { pageDescription } from './page-descriptions.js';
 import { defineConfig } from 'vite';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -36,6 +38,19 @@ self.addEventListener('fetch', event => {
 
 export default defineConfig({
   envDir: fileURLToPath(new URL('../..', import.meta.url)),
-  plugins: [offlineSos()],
+  plugins: [offlineSos(), {
+    name: 'route-html',
+    enforce: 'post',
+    generateBundle(_, bundle) {
+      const shell = bundle['index.html'].source;
+      for (const route of routes.filter(path => path !== '/')) {
+        const description = pageDescription(route, 'ru');
+        if (!description) throw new Error(`Missing description for ${route}`);
+        this.emitFile({ type: 'asset', fileName: route.slice(1) + '/index.html',
+          source: shell.replace(/<meta name="description" content="[^"]*">/,
+            `<meta name="description" content="${description}">`) });
+      }
+    },
+  }],
   build: { assetsInlineLimit: 0 },
 });

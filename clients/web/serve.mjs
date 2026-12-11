@@ -78,7 +78,7 @@ createServer((incoming, outgoing) => {
   const isRoute = routes.includes(cleanPath(path));
   const shell = isRoute || (!builtAsset && !/\.[a-z0-9]+$/i.test(path));
   const asset = shell
-    ? ['index.html', 'text/html; charset=utf-8']
+    ? [isRoute && page !== '/' ? page.slice(1) + '/index.html' : 'index.html', 'text/html; charset=utf-8']
     : path === '/sos-worker.js' ? ['sos-worker.js', 'text/javascript; charset=utf-8']
     : builtAsset && [path.slice(1), contentTypes.get(builtAsset[1])];
   if (!asset || !['GET', 'HEAD'].includes(incoming.method)) {
