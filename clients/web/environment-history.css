@@ -1,0 +1,42 @@
+.environment-hour-history {
+  display: grid;
+  gap: var(--s1);
+  margin-block-start: var(--s2);
+  padding: var(--s2);
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  background: var(--deep);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.environment-hour-history label { font-weight: 700; }
+.environment-hour-history p { margin: 0; color: inherit; }
+.environment-hour-history select {
+  min-inline-size: 0;
+  inline-size: 100%;
+  max-inline-size: 27rem;
+  min-block-size: var(--header-control);
+  padding: var(--s1);
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.geomagnetic { display: grid; gap: var(--s2); }
+.geomagnetic h1, .geomagnetic h2, .geomagnetic p { margin: 0; }
+.geomagnetic header, .geomagnetic-reading { display: grid; gap: var(--s1); }
+.geomagnetic-reading { border-radius: var(--card-radius); justify-items: start; }
+.geomagnetic-value { color: var(--gold); font: 750 clamp(2rem, 6vw, 4rem)/1.2 var(--sans); }
+.geomagnetic-sources { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s2); }
+.geomagnetic-sources a { min-block-size: var(--header-control); align-content: center; }
+.geomagnetic-history {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  padding: 0;
+  gap: var(--s1);
+  list-style: none;
+}
+.geomagnetic-history .panel { padding: var(--s2); border-radius: var(--control-radius); }

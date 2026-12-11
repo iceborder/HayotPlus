@@ -5,6 +5,7 @@
 // references (EPA 24 h for PM, WHO 2021 for the rest — see air-pollutants.js).
 // The ventilation advice is neutral until a server-approved rule exists (F-6.2, BR-12).
 import React, { useMemo, useState } from 'react';
+import { EnvironmentHourHistory } from './environment-hour-history.jsx';
 import { getForecastDays } from './forecast-days.js';
 import {
   bandPosition, hourlyPoints, pollutantAssessment,
@@ -393,6 +394,7 @@ function HourlyChart({ t, locale, hourly, currentTime, tab, activeTime, onSelect
           </tbody>
         </table>
       </details>
+      {tab === 'past' && <EnvironmentHourHistory locale={locale} hourly={hourly} reference={currentTime} metric="air" />}
       <p className="air-reference air-ventilation"><strong>{t.chart.ventilation}.</strong> {t.chart.ventilationNeutral}</p>
     </div>
   );

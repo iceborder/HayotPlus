@@ -81,7 +81,7 @@ def web(request, asset=None):
     response["Cache-Control"] = cache
     response["Content-Security-Policy"] = (
         "default-src 'self'; script-src 'self' https://telegram.org; "
-        "connect-src 'self' https://air-quality-api.open-meteo.com https://api.open-meteo.com; "
+        "connect-src 'self' https://air-quality-api.open-meteo.com https://api.open-meteo.com https://services.swpc.noaa.gov; "
         "object-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'"
     )
     return response
